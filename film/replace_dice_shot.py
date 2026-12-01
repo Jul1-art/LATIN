@@ -18,6 +18,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 from build_film import wrapped
@@ -34,7 +35,7 @@ def run(args, **kwargs):
 
 
 def capture(args):
-    return subprocess.check_output([str(arg) for arg in args], text=True)
+    return subprocess.check_output([str(arg) for arg in args], encoding='utf-8')
 
 
 def probe(path):
@@ -125,7 +126,7 @@ def normalized_neighbor(clip, index, portrait, cache, threads):
     width, height = (720, 1280) if portrait else (1280, 720)
     source = Path(clip['path'])
     source_hash = digest(source)
-    pins = json.loads((ROOT / 'film/source-files.json').read_text())
+    pins = json.loads((ROOT / 'film/source-files.json').read_text(encoding='utf-8'))
     pin = next((entry for entry in pins if entry['file'] == source.name), None)
     if not pin or source_hash != pin['sha256']:
         raise SystemExit(f'Original neighbor source checksum does not match its pinned record: {source}')
@@ -166,8 +167,15 @@ def normalized_neighbor(clip, index, portrait, cache, threads):
 
 def caption_filter(recipe, start, end, width, portrait, work):
     """Use exactly the same strings, layout, fades and fonts as build_film.py."""
-    font = capture(['fc-match', 'Liberation Sans', '-f', '%{file}']).strip()
-    serif = capture(['fc-match', 'Liberation Serif', '-f', '%{file}']).strip()
+    if shutil.which('fc-match'):
+        font = capture(['fc-match', 'Liberation Sans', '-f', '%{file}']).strip()
+        serif = capture(['fc-match', 'Liberation Serif', '-f', '%{file}']).strip()
+    else:
+        windows_fonts = Path(os.environ['WINDIR']) / 'Fonts'
+        font = shutil.copyfile(windows_fonts / 'arial.ttf', work / 'sans.ttf')
+        serif = shutil.copyfile(windows_fonts / 'times.ttf', work / 'serif.ttf')
+    if os.name == 'nt':
+        font, serif = (Path(os.path.relpath(path)).as_posix() for path in (font, serif))
     scale = width / (720 if portrait else 1280)
     result = 'drawbox=x=0:y=0:w=iw:h=ih:color=black@0.10:t=fill'
     for index, title in enumerate(recipe['titles']):
@@ -190,7 +198,9 @@ def caption_filter(recipe, start, end, width, portrait, work):
             rows = [(title['text'], size, font, title.get('y', '(h-text_h)/2'), '0xf8f5f0', 0)]
         for row_index, (text, size, family, y, color, spacing) in enumerate(rows):
             textfile = work / f'title-{index}-{row_index}.txt'
-            textfile.write_text(text)
+            textfile.write_text(text, encoding='utf-8')
+            if os.name == 'nt':
+                textfile = Path(os.path.relpath(textfile)).as_posix()
             y = re.sub(r'\b(h|text_h)\b', lambda m: f'({m[0]}/{scale})', y)
             y = f'({y})*{scale}'
             a, b = float(title['start']) + .12 * row_index - start, float(title['end']) - start
@@ -282,7 +292,7 @@ def replace_format(args, recipe, original_recipe, revision, portrait):
     if len(video_packets(encoded)) != count:
         raise SystemExit('Replacement encoder did not produce the exact frame count.')
     sequence = work / 'parts.ffconcat'
-    sequence.write_text('ffconcat version 1.0\n' + ''.join("file '" + str(p.resolve()).replace("'", "'\\''") + "'\n" for p in (prefix, encoded, suffix)))
+    sequence.write_text('ffconcat version 1.0\n' + ''.join(f"file '{part.name}'\n" for part in (prefix, encoded, suffix)), encoding='utf-8')
     run(['ffmpeg', '-hide_banner', '-v', 'warning', '-f', 'concat', '-safe', 0, '-i', sequence,
          '-i', baseline, '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', '-t', recipe['duration'],
          '-video_track_timescale', 15360, '-movflags', '+faststart', '-metadata', 'title=LATIN — Pour la vie', target])
@@ -324,7 +334,7 @@ def replace_format(args, recipe, original_recipe, revision, portrait):
         'all_other_clip_recipes_identical': True, 'replacement_window_decodes_without_errors': True,
         'note': 'Frames inside enclosing GOPs but outside the dice interval reuse the existing finished picture; they are encoded again only to retain valid closed H.264 GOPs.'
     }
-    (args.output_directory / f'verification-{name}.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    (args.output_directory / f'verification-{name}.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Verified {target}: 6300 frames, original audio, unchanged encoded pictures outside the local GOP window.', flush=True)
 
 
@@ -344,7 +354,7 @@ def main():
     args.output_directory = args.output_directory.resolve()
     args.output_directory.mkdir(parents=True, exist_ok=True)
     revision = capture(['git', 'rev-parse', f'{args.base_revision}^{{commit}}']).strip()
-    recipe = json.loads(args.manifest.read_text())
+    recipe = json.loads(args.manifest.read_text(encoding='utf-8'))
     original = json.loads(capture(['git', 'show', f'{revision}:film/edit.json']))
     for key in ('titles', 'music', 'duration', 'dissolve', 'width', 'height', 'fps', 'portrait_width', 'portrait_height', 'motion'):
         if recipe.get(key) != original.get(key):

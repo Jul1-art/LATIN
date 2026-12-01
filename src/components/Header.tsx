@@ -2,13 +2,12 @@ import React from 'react';
 import { IconLogoMark, IconDiagonal } from './Icons';
 
 interface HeaderProps {
-  onOpenFilm: () => void;
   onRandomQuote: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenFilm, onRandomQuote }) => {
+export const Header: React.FC<HeaderProps> = ({ onRandomQuote }) => {
   return (
-    <header className="site-header wrap" id="accueil">
+    <header className="site-header wrap" id="accueil" role="banner">
       <a className="wordmark header-wordmark" href="#accueil" aria-label="LATIN, accueil">
         <IconLogoMark className="logo-mark" />
         <span className="brand-letters">LATIN</span>

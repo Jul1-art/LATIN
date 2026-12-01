@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { FILM_CHAPTERS } from '../data/quotes';
+import { FILM_CAPTIONS, FILM_CHAPTERS, FILM_DURATION } from '../data/quotes';
 import {
   IconPlay,
   IconPause,
@@ -11,6 +11,7 @@ import {
   IconClose,
   IconArrow,
 } from './Icons';
+import './FilmLaunch.css';
 
 interface FilmModalProps {
   isOpen: boolean;
@@ -18,18 +19,21 @@ interface FilmModalProps {
   onOpenCredits: () => void;
 }
 
-export const FilmModal: React.FC<FilmModalProps> = ({
-  isOpen,
+export const FilmModal: React.FC<FilmModalProps> = ({ isOpen, ...props }) =>
+  isOpen ? <FilmPlayer {...props} /> : null;
+
+const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   onClose,
   onOpenCredits,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const captionsRef = useRef<HTMLTrackElement>(null);
+  const launchButtonRef = useRef<HTMLButtonElement>(null);
 
   const [mode, setMode] = useState<'launch' | 'playing' | 'paused' | 'ended'>('launch');
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(105);
+  const [duration, setDuration] = useState(FILM_DURATION);
   const [volume, setVolume] = useState(100);
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -37,35 +41,21 @@ export const FilmModal: React.FC<FilmModalProps> = ({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'playback' | 'chapters'>('playback');
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [captionsVisible, setCaptionsVisible] = useState(false);
+  const [playbackError, setPlaybackError] = useState('');
   const hideTimerRef = useRef<number | null>(null);
 
-  // Auto-play when modal opens
   useEffect(() => {
-    if (isOpen && videoRef.current) {
-      const playVideo = async () => {
-        try {
-          if (videoRef.current) {
-            videoRef.current.currentTime = 0;
-            await videoRef.current.play();
-          }
-          if (audioRef.current) {
-            audioRef.current.currentTime = 0;
-            await audioRef.current.play();
-          }
-          setMode('playing');
-        } catch {
-          // Autoplay fallback
-        }
-      };
-      playVideo();
-    } else if (!isOpen) {
-      // Pause when modal closes
-      if (videoRef.current) videoRef.current.pause();
-      if (audioRef.current) audioRef.current.pause();
-      setMode('paused');
-    }
-  }, [isOpen]);
-
+    const opener = document.activeElement;
+    document.body.classList.add('film-open');
+    launchButtonRef.current?.focus({ preventScroll: true });
+    if (captionsRef.current) captionsRef.current.track.mode = 'disabled';
+    return () => {
+      document.body.classList.remove('film-open');
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, []);
 
   const formatTime = (secs: number) => {
     const s = Math.max(0, Math.floor(Number.isFinite(secs) ? secs : 0));
@@ -75,32 +65,27 @@ export const FilmModal: React.FC<FilmModalProps> = ({
   const showControlsTemporarily = useCallback(() => {
     setControlsVisible(true);
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    if (mode === 'playing') {
+    if (mode === 'playing' && !settingsOpen) {
       hideTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
       }, 2600);
     }
-  }, [mode]);
+  }, [mode, settingsOpen]);
 
-  const handlePlay = useCallback(async () => {
-    if (mode === 'ended') {
-      if (videoRef.current) videoRef.current.currentTime = 0;
-      if (audioRef.current) audioRef.current.currentTime = 0;
-      setCurrentTime(0);
-    }
-    setMode('playing');
+  const handlePlay = useCallback(async (startTime?: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    setPlaybackError('');
+    if (startTime !== undefined || video.ended) video.currentTime = startTime ?? 0;
     try {
-      if (videoRef.current) await videoRef.current.play();
-      if (audioRef.current) await audioRef.current.play();
+      await video.play();
     } catch {
-      // Autoplay fallback
+      setPlaybackError('La lecture a échoué. Réessaie de lancer le film.');
     }
-  }, [mode]);
+  }, []);
 
   const handlePause = useCallback(() => {
-    setMode('paused');
     if (videoRef.current) videoRef.current.pause();
-    if (audioRef.current) audioRef.current.pause();
   }, []);
 
   const handleTogglePlay = useCallback(() => {
@@ -112,7 +97,6 @@ export const FilmModal: React.FC<FilmModalProps> = ({
     const newMuted = !isMuted;
     setIsMuted(newMuted);
     if (videoRef.current) videoRef.current.muted = newMuted;
-    if (audioRef.current) audioRef.current.muted = newMuted;
     showControlsTemporarily();
   }, [isMuted, showControlsTemporarily]);
 
@@ -125,55 +109,57 @@ export const FilmModal: React.FC<FilmModalProps> = ({
       videoRef.current.volume = val / 100;
       videoRef.current.muted = muted;
     }
-    if (audioRef.current) {
-      audioRef.current.volume = val / 100;
-      audioRef.current.muted = muted;
-    }
     showControlsTemporarily();
   };
 
-  const handleSeek = (newTime: number) => {
+  const handleSeek = useCallback((newTime: number) => {
     const clamped = Math.max(0, Math.min(duration, newTime));
     setCurrentTime(clamped);
     if (videoRef.current) videoRef.current.currentTime = clamped;
-    if (audioRef.current) audioRef.current.currentTime = clamped;
     if (mode === 'ended') setMode('paused');
     showControlsTemporarily();
-  };
+  }, [duration, mode, showControlsTemporarily]);
 
   const handleSpeedChange = (rate: number) => {
     setPlaybackRate(rate);
     if (videoRef.current) videoRef.current.playbackRate = rate;
-    if (audioRef.current) audioRef.current.playbackRate = rate;
+    showControlsTemporarily();
+  };
+
+  const handleToggleCaptions = () => {
+    const track = captionsRef.current?.track;
+    if (!track) return;
+    track.mode = captionsVisible ? 'disabled' : 'showing';
+    setCaptionsVisible(!captionsVisible);
     showControlsTemporarily();
   };
 
   const handleChapterClick = (startTime: number) => {
     setSettingsOpen(false);
-    handleSeek(startTime);
-    handlePlay();
+    void handlePlay(startTime);
   };
 
-  const handleToggleFullscreen = async () => {
+  const handleToggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;
     try {
       if (!document.fullscreenElement) {
         await containerRef.current.requestFullscreen();
-        setIsFullscreen(true);
       } else {
         await document.exitFullscreen();
-        setIsFullscreen(false);
       }
     } catch {
       // ignore
     }
     showControlsTemporarily();
-  };
+  }, [showControlsTemporarily]);
 
-  // Keyboard navigation
   useEffect(() => {
-    if (!isOpen) return;
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
 
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       showControlsTemporarily();
       if (e.key === 'Escape') {
@@ -188,13 +174,17 @@ export const FilmModal: React.FC<FilmModalProps> = ({
         }
         e.preventDefault();
         onClose();
-      } else if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        return;
+      }
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      if (e.target instanceof HTMLInputElement || (e.key === ' ' && e.target instanceof HTMLButtonElement)) return;
+      if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
         handleTogglePlay();
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && mode !== 'launch') {
         e.preventDefault();
         handleSeek(currentTime - 5);
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && mode !== 'launch') {
         e.preventDefault();
         handleSeek(currentTime + 5);
       } else if (e.key.toLowerCase() === 'm') {
@@ -207,41 +197,23 @@ export const FilmModal: React.FC<FilmModalProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    document.body.classList.add('film-open');
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.classList.remove('film-open');
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
-    isOpen,
     currentTime,
-    duration,
+    mode,
     settingsOpen,
     onClose,
+    handleSeek,
     handleTogglePlay,
     handleToggleSound,
+    handleToggleFullscreen,
     showControlsTemporarily,
   ]);
 
-  // Sync timer when playing
   useEffect(() => {
     if (mode !== 'playing') return;
-    const interval = setInterval(() => {
-      const vidTime = videoRef.current?.currentTime;
-      const audTime = audioRef.current?.currentTime;
-      const t = vidTime ?? audTime ?? currentTime;
-      if (t >= duration) {
-        setMode('ended');
-        setCurrentTime(duration);
-      } else {
-        setCurrentTime(t);
-      }
-    }, 250);
-    return () => clearInterval(interval);
-  }, [mode, duration, currentTime]);
-
-  if (!isOpen) return null;
+    showControlsTemporarily();
+  }, [mode, showControlsTemporarily]);
 
   const currentChapter = FILM_CHAPTERS.find(
     (c) => currentTime >= c.start && currentTime < c.end
@@ -256,7 +228,17 @@ export const FilmModal: React.FC<FilmModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="LATIN — le film"
+      tabIndex={-1}
       onPointerMove={showControlsTemporarily}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href], button, input'))
+          .filter((control) => control.getClientRects().length > 0);
+        const edge = event.shiftKey ? controls.at(0) : controls.at(-1);
+        if (document.activeElement !== edge) return;
+        event.preventDefault();
+        (event.shiftKey ? controls.at(-1) : controls.at(0))?.focus();
+      }}
       onClick={(e) => {
         if ((e.target as HTMLElement).tagName === 'VIDEO') {
           handleTogglePlay();
@@ -268,21 +250,37 @@ export const FilmModal: React.FC<FilmModalProps> = ({
         className="latin-film-video"
         playsInline
         preload="metadata"
-        poster={`${import.meta.env.BASE_URL}assets/latin-intro-poster.webp`}
+        muted={isMuted}
         onLoadedMetadata={() => {
           if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
             setDuration(videoRef.current.duration);
           }
         }}
-        onEnded={() => setMode('ended')}
-        src={`${import.meta.env.BASE_URL}assets/latin-intro.mp4`}
-      />
-
-      <audio
-        ref={audioRef}
-        src={`${import.meta.env.BASE_URL}film/music/adventure.mp3`}
-        preload="metadata"
-      />
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onPlay={() => {
+          if (mode === 'launch' && document.activeElement === launchButtonRef.current) {
+            containerRef.current?.focus({ preventScroll: true });
+          }
+          setMode('playing');
+        }}
+        onPause={(event) => {
+          if (!event.currentTarget.ended) setMode((previous) => previous === 'playing' ? 'paused' : previous);
+        }}
+        onEnded={(event) => {
+          setMode('ended');
+          setCurrentTime(event.currentTarget.currentTime);
+        }}
+      >
+        <source src={`${import.meta.env.BASE_URL}assets/latin-intro-mobile.mp4`} media="(orientation: portrait)" type="video/mp4" />
+        <source src={`${import.meta.env.BASE_URL}assets/latin-intro.mp4`} type="video/mp4" />
+        {FILM_CAPTIONS && <track
+          ref={captionsRef}
+          kind="captions"
+          src={`${import.meta.env.BASE_URL}${FILM_CAPTIONS}`}
+          srcLang="fr"
+          label="Français"
+        />}
+      </video>
 
       <div className="latin-film-shade" aria-hidden="true" />
 
@@ -299,38 +297,47 @@ export const FilmModal: React.FC<FilmModalProps> = ({
         </button>
       </div>
 
-      {/* Center Card for Launch or Replay */}
-      {(mode === 'launch' || mode === 'ended') && (
+      {mode === 'launch' && (
+        <div className="latin-film-launch">
+          <picture aria-hidden="true">
+            <source media="(orientation: portrait)" srcSet={`${import.meta.env.BASE_URL}assets/latin-intro-mobile-poster.webp`} />
+            <img className="latin-film-launch-cover" src={`${import.meta.env.BASE_URL}assets/latin-intro-poster.webp`} alt="" />
+          </picture>
+          <div className="latin-film-launch-inner">
+            <h2>Le latin.<br /><em>Pour la vie.</em></h2>
+            <div className="latin-film-launch-actions">
+              <button type="button" className="latin-film-launch-play" ref={launchButtonRef} onClick={() => void handlePlay()}>
+                <IconPlay /> Lancer le film
+              </button>
+              <span className="latin-film-launch-duration" aria-label={`Durée ${formatTime(duration)}`}>{formatTime(duration)}</span>
+            </div>
+            {playbackError && <p className="latin-film-launch-error" role="alert">{playbackError}</p>}
+          </div>
+        </div>
+      )}
+
+      {mode === 'ended' && (
         <div className="latin-film-card">
           <div className="latin-film-card-actions">
             <button
               type="button"
               className="latin-film-primary"
-              onClick={handlePlay}
-              aria-label={mode === 'ended' ? 'Revoir le film' : 'Lancer le film'}
+              onClick={() => void handlePlay(0)}
             >
               <IconPlay />
-              <span className="latin-film-primary-label">
-                {mode === 'ended' ? 'Revoir le film' : 'Lancer le film'}
-              </span>
+              <span className="latin-film-primary-label">Revoir le film</span>
             </button>
 
-            {mode === 'ended' && (
-              <button
-                type="button"
-                className="latin-film-explore"
-                onClick={onClose}
-              >
-                <span>Explorer le site</span>
-                <IconArrow />
-              </button>
-            )}
+            <a href="#citations" className="latin-film-explore" onClick={onClose}>
+              <span>Explorer les citations</span>
+              <IconArrow />
+            </a>
           </div>
         </div>
       )}
 
       {/* Controls Bottom Panel */}
-      <div className="latin-film-panel">
+      <div className="latin-film-panel" hidden={mode === 'launch'}>
         <input
           type="range"
           className="latin-film-range latin-film-seek"
@@ -388,7 +395,7 @@ export const FilmModal: React.FC<FilmModalProps> = ({
               <span> / </span>
               <span>{formatTime(duration)}</span>
               {currentChapter && (
-                <span style={{ marginLeft: 8, color: '#b59a45' }}>
+                <span className="latin-film-current-chapter">
                   • {currentChapter.latin}
                 </span>
               )}
@@ -462,6 +469,17 @@ export const FilmModal: React.FC<FilmModalProps> = ({
                     </button>
                   ))}
                 </div>
+                {FILM_CAPTIONS && <button
+                  type="button"
+                  className="latin-film-caption-toggle"
+                  onClick={handleToggleCaptions}
+                  aria-pressed={captionsVisible}
+                >
+                  <span>Sous-titres français</span>
+                  <span className="latin-film-caption-status" aria-hidden="true">
+                    {captionsVisible ? 'Activés' : 'Désactivés'}
+                  </span>
+                </button>}
                 <button
                   type="button"
                   className="latin-film-credit"

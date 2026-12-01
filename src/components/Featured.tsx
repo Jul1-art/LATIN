@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IconDiagonal } from './Icons';
+import { QUOTES } from '../data/quotes';
+
+const featuredIndex = QUOTES.findIndex(({ latin }) => latin === 'Carpe diem.');
+const featuredQuote = QUOTES[featuredIndex];
 
 interface FeaturedProps {
   onOpenQuote: (index: number) => void;
@@ -45,7 +49,9 @@ export const Featured: React.FC<FeaturedProps> = ({ onOpenQuote }) => {
             style={{ transform: `translate3d(0, ${shiftY.toFixed(2)}px, 0)` }}
             title="Carpe diem — Cueille le jour"
           >
-            <p id="featured-quote">{renderBouncyChars('Carpe diem.')}</p>
+            <p id="featured-quote" lang="la" aria-label={featuredQuote.latin}>
+              {renderBouncyChars(featuredQuote.latin)}
+            </p>
             <span
               className="featured-fill"
               aria-hidden="true"
@@ -53,17 +59,20 @@ export const Featured: React.FC<FeaturedProps> = ({ onOpenQuote }) => {
                 clipPath: `inset(0 calc(100% - ${fillPercent.toFixed(2)}%) 0 0)`,
               }}
             >
-              {renderBouncyChars('Carpe diem.')}
+              {renderBouncyChars(featuredQuote.latin)}
             </span>
           </div>
-          <footer>Cueille le jour.</footer>
+          <footer className="featured-attribution">
+            <p>{featuredQuote.translation}</p>
+            <span>{featuredQuote.author}</span>
+          </footer>
         </blockquote>
         <div className="featured-bottom">
-          <span>Horace, 23 av. J.-C.</span>
           <button
             type="button"
             className="text-button featured-btn-read"
-            onClick={() => onOpenQuote(3)}
+            onClick={() => onOpenQuote(featuredIndex)}
+            aria-label="Lire Carpe diem"
           >
             Lire <IconDiagonal className="icon read-icon" />
           </button>

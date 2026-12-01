@@ -16,19 +16,46 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   onSelectQuote,
 }) => {
   const [copyStatus, setCopyStatus] = useState('');
+  const [direction, setDirection] = useState<'next' | 'prev' | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
 
   const quote = QUOTES[quoteIndex] || QUOTES[0];
   const total = QUOTES.length;
 
   const handlePrev = useCallback(() => {
+    if (isClosing) return;
+    setDirection('prev');
     onSelectQuote((quoteIndex - 1 + total) % total);
     setCopyStatus('');
-  }, [quoteIndex, total, onSelectQuote]);
+  }, [isClosing, quoteIndex, total, onSelectQuote]);
 
   const handleNext = useCallback(() => {
+    if (isClosing) return;
+    setDirection('next');
     onSelectQuote((quoteIndex + 1) % total);
     setCopyStatus('');
-  }, [quoteIndex, total, onSelectQuote]);
+  }, [isClosing, quoteIndex, total, onSelectQuote]);
+
+  const finishClose = useCallback(() => {
+    setIsClosing(false);
+    setDirection(null);
+    setCopyStatus('');
+    onClose();
+  }, [onClose]);
+
+  const handleClose = useCallback(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finishClose();
+    } else {
+      setIsClosing(true);
+    }
+  }, [finishClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.classList.add('reader-open');
+    return () => document.body.classList.remove('reader-open');
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,7 +63,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        handleClose();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handlePrev();
@@ -47,13 +74,8 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    document.body.classList.add('reader-open');
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.classList.remove('reader-open');
-    };
-  }, [isOpen, onClose, handlePrev, handleNext]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, handleClose, handlePrev, handleNext]);
 
   const handleCopy = async () => {
     try {
@@ -72,7 +94,10 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
 
   return (
     <div
-      className="reader-backdrop"
+      className={isClosing ? 'reader-backdrop is-closing' : 'reader-backdrop'}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && isClosing) finishClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="reader-latin"
@@ -85,14 +110,14 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
         <button
           type="button"
           className="reader-close"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Fermer la lecture"
         >
           Fermer <IconClose />
         </button>
       </div>
 
-      <div className="reader-content">
+      <div key={quoteIndex} className="reader-content" data-direction={direction}>
         <h2 id="reader-latin">{quote.latin}</h2>
         <p id="reader-translation">{quote.translation}</p>
         <p className="reader-author" id="reader-author">{quote.author}</p>

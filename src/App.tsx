@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Featured } from './components/Featured';
@@ -27,15 +27,6 @@ export const App: React.FC = () => {
     setSelectedQuoteIndex(index);
   };
 
-  // Ouvrir la vidéo automatiquement au chargement
-  useEffect(() => {
-    const hasSeenIntro = sessionStorage.getItem('hasSeenIntro');
-    if (!hasSeenIntro) {
-      setIsFilmOpen(true);
-      sessionStorage.setItem('hasSeenIntro', 'true');
-    }
-  }, []);
-
   const handleViewChange = (newView: 'home' | 'credits') => {
     setIsTransitioning(true);
     setTimeout(() => {
@@ -59,13 +50,12 @@ export const App: React.FC = () => {
           Aller aux citations
         </a>
 
-        <Header
-          onOpenFilm={() => setIsFilmOpen(true)}
-          onRandomQuote={handleRandomQuote}
-        />
-
         <main>
-          <Hero onOpenFilm={() => setIsFilmOpen(true)} />
+          <div className="home-masthead">
+            <img className="home-masthead-photo" src={`${import.meta.env.BASE_URL}assets/colosseum.webp`} alt="" fetchPriority="high" />
+            <Header onRandomQuote={handleRandomQuote} />
+            <Hero onOpenFilm={() => setIsFilmOpen(true)} />
+          </div>
           <Featured onOpenQuote={handleOpenQuote} />
           <Collection onOpenQuote={handleOpenQuote} />
           <Everyday onOpenQuote={handleOpenQuote} />

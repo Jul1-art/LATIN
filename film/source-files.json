@@ -1,5 +1,70 @@
 [
   {
+    "file": "solar-flare-304-nasa-stamped.webm",
+    "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005005/20220510_FlareX15_AIA304_PSF_stamped_1024p30.webm",
+    "sha256": "7c1076b1e83f2e34648eb40371acd8bf129054c81abe341fe17a3618d8d7b734",
+    "author": "NASA Scientific Visualization Studio",
+    "source_url": "https://svs.gsfc.nasa.gov/5005/",
+    "license": "Public domain — NASA",
+    "license_url": "https://svs.gsfc.nasa.gov/credits/",
+    "changes": "Excerpt cropped to remove the time stamp and fit the trailer."
+  },
+  {
+    "file": "southern-ring-webb-esa.jpg",
+    "url": "https://cdn.esawebb.org/archives/images/large/weic2207b.jpg",
+    "sha256": "3b6356f483e3e90c6da9fae8f408e41ed9e0a00baa301a047e5fe55cb423ce80",
+    "author": "NASA, ESA, CSA, STScI, and the Webb ERO Production Team",
+    "source_url": "https://esawebb.org/images/weic2207b/",
+    "license": "CC BY 4.0",
+    "license_url": "https://esawebb.org/copyright/",
+    "changes": "Framing, slow camera movement and color grading."
+  },
+  {
+    "file": "incognito-road.mp4",
+    "url": "https://videos.pexels.com/video-files/13643105/13643105-uhd_3840_2160_24fps.mp4",
+    "sha256": "ae5bfbfe680a20a3dc6374bafa2f70322394cf25ee0323d74f80ccb7b63eb6b1",
+    "author": "Erik Mclean",
+    "source_url": "https://www.pexels.com/video/car-driving-at-night-13643105/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  {
+    "file": "incognito-notebook.mp4",
+    "url": "https://videos.pexels.com/video-files/11995909/11995909-hd_1920_1080_50fps.mp4",
+    "sha256": "7ee49feeafa08e39250276f1305e3fde19d3a878787468481ab5f7b19368f213",
+    "author": "Harvey Tan Villarino",
+    "source_url": "https://www.pexels.com/video/close-up-view-of-handwriting-in-notebook-11995909/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  {
+    "file": "incognito-swimming.mp4",
+    "url": "https://videos.pexels.com/video-files/8685988/8685988-hd_1080_1920_30fps.mp4",
+    "sha256": "47abc2130f54df8846bcded7bd2b1216734d4eed50a7aae68cf2bc3c85bea209",
+    "author": "Kindel Media",
+    "source_url": "https://www.pexels.com/video/a-man-freestyle-swimming-8685988/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  {
+    "file": "incognito-chat.mp4",
+    "url": "https://videos.pexels.com/video-files/5908344/5908344-uhd_2160_3840_24fps.mp4",
+    "sha256": "2a24add57375ecb9ec7acdffe563abe0b3553b78a1ab4119718fdcbf3d1595b6",
+    "author": "Katerina Holmes",
+    "source_url": "https://www.pexels.com/video/people-talking-while-holding-a-cup-of-coffee-5908344/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  {
+    "file": "rolling-dice-pexels.mp4",
+    "url": "https://videos.pexels.com/video-files/40321382/17224147_3840_2160_25fps.mp4",
+    "sha256": "efa25431939052884ff86a1c390eb7e79d72a24cb4de15be7f99c751f445fbab",
+    "author": "Clément Proust",
+    "source_url": "https://www.pexels.com/video/rolling-dice-on-wooden-surface-random-chance-40321382/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  {
     "file": "apollo-bootprint.jpg",
     "title": "Apollo — empreinte de botte sur la Lune",
     "author": "NASA / NASA-3D-Resources collection",
@@ -193,7 +258,7 @@
     "width": 3186,
     "height": 2527,
     "source_url": "https://commons.wikimedia.org/wiki/File:2017_Total_Solar_Eclipse_(35909952653).jpg",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/e/ee/2017_Total_Solar_Eclipse_%2835909952653%29.jpg",
+    "url": "https://live.staticflickr.com/4409/35909952653_8e2c00f274_o.jpg",
     "original_source_url": "https://flickr.com/photos/24662369@N07/35909952653",
     "license": "CC BY 2.0 Generic",
     "license_url": "https://creativecommons.org/licenses/by/2.0/",

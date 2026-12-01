@@ -1,61 +1,34 @@
 import React from 'react';
+import { FILM_DURATION } from '../data/quotes';
 import { IconArrow, IconPlay } from './Icons';
 
 interface HeroProps {
   onOpenFilm: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onOpenFilm }) => {
-
-  const renderBouncyText = (text: string) => {
-    return text.split('').map((char, idx) => (
-      <span
-        key={idx}
-        className={`hero-bouncy-char ${char === ' ' ? 'is-space' : ''}`}
-        data-char={char}
-      >
-        {char === ' ' ? '\u00A0' : char}
-      </span>
-    ));
-  };
-
-  return (
-    <section className="hero wrap" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <h1 id="hero-title">
-          <span className="hero-line">
-            <span className="hero-line-inner hero-interactive-title">
-              {renderBouncyText('Le latin.')}
-            </span>
-          </span>
-          <span className="hero-line hero-line-accent">
-            <span className="hero-line-inner hero-interactive-title">
-              {renderBouncyText('Pour la vie.')}
-            </span>
-          </span>
-        </h1>
-        <p className="hero-description">Deux mille ans. Toujours vivant.</p>
-        <div className="hero-actions">
-          <a className="button button-dark hero-btn-explore" href="#citations">
-            <span>Explorer les citations</span>
-            <IconArrow className="icon hero-arrow-icon" />
-          </a>
-          <button
-            type="button"
-            className="hero-film-button hero-btn-film"
-            onClick={onOpenFilm}
-          >
-            <span className="film-play-badge">
-              <IconPlay className="icon" />
-            </span>
-            <span>Voir le film</span>
-            <span className="film-duration">01:45</span>
-          </button>
-        </div>
-        <a className="everyday-jump" href="#au-quotidien">
-          Et dans la vie d’aujourd’hui ? <IconArrow />
+export const Hero: React.FC<HeroProps> = ({ onOpenFilm }) => (
+  <section className="hero wrap" aria-labelledby="hero-title">
+    <div className="hero-copy">
+      <h1 id="hero-title">Le latin.<br /><em>Pour la vie.</em></h1>
+      <p className="hero-description">
+        De la Rome antique à nos conversations. Treize citations pour redécouvrir une langue toujours vivante.
+      </p>
+      <div className="hero-actions">
+        <a className="hero-action hero-action-primary" href="#citations">
+          Explorer les citations <IconArrow />
         </a>
+        <button type="button" className="hero-action hero-action-film" onClick={onOpenFilm}>
+          <IconPlay /> Voir le film <span>{Math.floor(FILM_DURATION / 60)}:{String(Math.floor(FILM_DURATION % 60)).padStart(2, '0')}</span>
+        </button>
       </div>
-    </section>
-  );
-};
+    </div>
+    <div className="hero-footer">
+      <a className="hero-everyday" href="#au-quotidien">Le latin au quotidien <IconArrow /></a>
+      <span className="hero-photo-credit">
+        <a href="https://commons.wikimedia.org/wiki/File:Rome_-_Colosseum_at_night.jpg">Colisée, Rome · Güldem Üstün</a>
+        {' · '}
+        <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
+      </span>
+    </div>
+  </section>
+);

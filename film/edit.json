@@ -63,14 +63,15 @@
       ]
     },
     {
-      "path": "film/generated/dice/dice.mp4",
+      "path": "film/sources/rolling-dice-pexels.mp4",
       "duration": 6.65,
-      "source_url": "https://github.com/Jul1-art/LATIN/tree/main/film/generated/dice",
-      "license": "Original animation created for the LATIN project",
-      "license_url": "https://github.com/Jul1-art/LATIN/blob/main/film/generated/README.md",
+      "speed": 0.95,
+      "source_url": "https://www.pexels.com/video/rolling-dice-on-wooden-surface-random-chance-40321382/",
+      "license": "Pexels License",
+      "license_url": "https://www.pexels.com/license/",
       "motion": "native",
       "saturation": 0.96,
-      "title": "Alea — lancer du dé, impacts et stabilisation",
+      "title": "Alea — prise de vues réelle de Clément Proust",
       "render_at_output_size": true
     },
     {
@@ -384,7 +385,7 @@
   ],
   "width": 3840,
   "height": 2160,
-  "notes": "Alea jacta est. uses an improved animation of the existing die only: native 1080p rendered action, genuine poses without optical flow, sharper impacts and damped settling. The localized export preserves all original quotes, timing, other scenes and original AAC packets. Exports remain 4K/60; Ad astra retains its genuine 4K ESO source.",
+  "notes": "Alea jacta est. uses live-action dice footage by Clément Proust. The localized export preserves all thirteen quotes, timing, other scenes and the original AAC packets.",
   "motion": "orbital-depth",
   "fps": 60,
   "portrait_width": 2160,

@@ -39,77 +39,34 @@ export const CreditsView: React.FC<CreditsViewProps> = ({ onClose }) => {
           Crédits du film.
         </h1>
         <p className="credits-intro">
-          Treize citations latines, treize sujets visuels. Un film de 1 min 45 mêlant vidéos de nature, œuvre historique, images spatiales, éruption solaire, time-lapse réel de la Voie lactée et animation du dé existant.
+          Treize citations latines, leurs traductions et une séquence sur le latin au quotidien.
         </p>
 
         <article className="credits-article">
-          <span className="credits-index">I</span>
           <div className="credits-article-content">
-            <h2>La Terre</h2>
-            <p className="credits-article-source">NASA · Collection officielle NASA-3D-Resources</p>
-            <p className="credits-article-description">
-              L’image « Earth (B) » présente le globe terrestre sur fond noir. Cette photographie mise en mouvement accompagne uniquement les titres « LATIN. » d’ouverture et de fin.
-            </p>
-            <p className="credits-article-description">
-              Le README officiel de la collection déclare : <strong>« These assets are free and without copyright. »</strong>
-            </p>
+            <h2>Images</h2>
+            <ul className="credits-article-description">
+              <li><a href="https://github.com/mdn/interactive-examples/blob/13024db581b08fae11a0ca229497198b9b0534e7/live-examples/media/cc0-videos/flower.mp4">Flower · MDN · CC0</a></li>
+              <li><a href="https://www.pexels.com/video/rolling-dice-on-wooden-surface-random-chance-40321382/">Lancer de dé · Clément Proust</a> · <a href="https://www.pexels.com/license/">Licence Pexels</a></li>
+              <li><a href="https://www.eso.org/public/videos/uhd-cm-vlt2014-3/">Yepun to the Universe · ESO/C. Malin (christophmalin.com)</a> · <a href="https://www.eso.org/public/copyright/">CC BY 4.0</a></li>
+              <li><a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a> · Terre et empreinte Apollo</li>
+              <li><a href="https://commons.wikimedia.org/wiki/File:2017_Total_Solar_Eclipse_(35909952653).jpg">Éclipse de 2017 · NASA/Aubrey Gemignani</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li>
+              <li><a href="https://www.pexels.com/video/car-driving-at-night-13643105/">Route de nuit · Erik Mclean</a></li>
+              <li><a href="https://www.pexels.com/video/close-up-view-of-handwriting-in-notebook-11995909/">Carnet · Harvey Tan Villarino</a></li>
+              <li><a href="https://www.pexels.com/video/a-man-freestyle-swimming-8685988/">Natation · Kindel Media</a></li>
+              <li><a href="https://www.pexels.com/video/people-talking-while-holding-a-cup-of-coffee-5908344/">Conversation · Katerina Holmes</a></li>
+            </ul>
+            <p className="credits-article-description">Les plans sont raccourcis et recadrés pour le montage.</p>
           </div>
         </article>
 
         <article className="credits-article">
-          <span className="credits-index">II</span>
           <div className="credits-article-content">
-            <h2>L’empreinte d’Apollo</h2>
-            <p className="credits-article-source">NASA · Collection officielle NASA-3D-Resources</p>
-            <p className="credits-article-description">
-              La photographie « Moon — Apollo Astronaut Bootprint » montre une empreinte d’astronaute dans le régolithe lunaire. Elle apparaît une seule fois, pour « Veni, vidi, vici. ».
-            </p>
+            <h2>Musique</h2>
+            <p className="credits-article-description">Adventure · Rafael Krux / CinematicWaves.com · CC0.</p>
           </div>
         </article>
 
-        <article className="credits-article">
-          <span className="credits-index">III</span>
-          <div className="credits-article-content">
-            <h2>Le rouge-gorge, le blé, les vagues</h2>
-            <p className="credits-article-source">Robin Bird · Wheat Field · Waves · Domaine public</p>
-            <p className="credits-article-description">
-              Ces trois vidéos de nature accompagnent respectivement « Ave ! », « Mens sana in corpore sano. » et « Audacibus fortuna juvat. ».
-            </p>
-          </div>
-        </article>
-
-        <article className="credits-article">
-          <span className="credits-index">IV</span>
-          <div className="credits-article-content">
-            <h2>La fleur et le ruisseau</h2>
-            <p className="credits-article-source">MDN · interactive-examples · CC0 1.0 Universal</p>
-            <p className="credits-article-description">
-              La vidéo « flower » accompagne exclusivement « Carpe diem. ». Le ruisseau de « stream-of-water » illustre « Errare humanum est, perseverare diabolicum. ».
-            </p>
-          </div>
-        </article>
-
-        <article className="credits-article">
-          <span className="credits-index">V</span>
-          <div className="credits-article-content">
-            <h2>Saturne et ses anneaux</h2>
-            <p className="credits-article-source">NASA / JPL / Space Science Institute · Cassini · Domaine public NASA</p>
-            <p className="credits-article-description">
-              L’image « Saturn during Equinox » (PIA11141) accompagne « Dura lex, sed lex. ».
-            </p>
-          </div>
-        </article>
-
-        <article className="credits-article">
-          <span className="credits-index">VI</span>
-          <div className="credits-article-content">
-            <h2>Musique : Adventure</h2>
-            <p className="credits-article-source">Rafael Krux / CinematicWaves.com · FreePD Music · CC0</p>
-            <p className="credits-article-description">
-              La partition orchestrale accompagne l’intégralité des 105 secondes du film, avec un fondu d’extension ajusté avec précision.
-            </p>
-          </div>
-        </article>
       </main>
 
       <footer className="credits-footer wrap">
