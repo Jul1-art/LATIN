@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Featured } from './components/Featured';
@@ -15,6 +15,14 @@ export const App: React.FC = () => {
   const [isFilmOpen, setIsFilmOpen] = useState(false);
   const [currentView, setCurrentView] = useState<'home' | 'credits'>('home');
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [showMobileDock, setShowMobileDock] = useState(false);
+
+  useEffect(() => {
+    const updateDockVisibility = () => setShowMobileDock(window.scrollY > 160);
+    window.addEventListener('scroll', updateDockVisibility, { passive: true });
+    updateDockVisibility();
+    return () => window.removeEventListener('scroll', updateDockVisibility);
+  }, []);
 
   const handleRandomQuote = () => {
     const current = selectedQuoteIndex ?? 0;
@@ -66,6 +74,17 @@ export const App: React.FC = () => {
           onOpenCredits={() => handleViewChange('credits')}
         />
       </div>
+
+      <nav
+        className={`mobile-dock${showMobileDock ? ' is-visible' : ''}`}
+        aria-label="Navigation rapide"
+        aria-hidden={!showMobileDock}
+        inert={!showMobileDock}
+      >
+        <a href="#citations">Citations</a>
+        <a href="#au-quotidien">Quotidien</a>
+        <button type="button" onClick={handleRandomQuote}>Au hasard</button>
+      </nav>
 
       {/* Modals are outside the transition wrapper so they work normally */}
       <ReaderModal
