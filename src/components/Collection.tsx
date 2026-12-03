@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { QUOTES, normalizeText } from '../data/quotes';
 import { CategoryFilter } from '../types';
-import { IconSearch, IconDiagonal } from './Icons';
+import { IconSearch, IconDiagonal, IconClose } from './Icons';
 
 interface CollectionProps {
   onOpenQuote: (index: number) => void;
@@ -10,6 +10,7 @@ interface CollectionProps {
 export const Collection: React.FC<CollectionProps> = ({ onOpenQuote }) => {
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const filteredQuotes = useMemo(() => {
     const term = normalizeText(searchTerm.trim());
@@ -66,17 +67,24 @@ export const Collection: React.FC<CollectionProps> = ({ onOpenQuote }) => {
           </button>
         </div>
 
-        <label className="search">
+        <div className="search">
           <IconSearch />
           <input
+            ref={searchRef}
             type="search"
             id="quote-search"
             placeholder="Rechercher"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Rechercher une citation"
+            enterKeyHint="search"
+            onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
           />
-        </label>
+          {searchTerm && <button type="button" className="search-clear" aria-label="Effacer la recherche" onClick={() => {
+            setSearchTerm('');
+            searchRef.current?.focus();
+          }}><IconClose /></button>}
+        </div>
       </div>
 
       <ol className="quote-list" id="quote-list" aria-label="Citations latines">
@@ -90,9 +98,10 @@ export const Collection: React.FC<CollectionProps> = ({ onOpenQuote }) => {
               <span className="quote-number" aria-hidden="true">
                 {quote.numeral}
               </span>
-              <span className="quote-latin">{quote.latin}</span>
+              <span className="quote-latin" lang="la">{quote.latin}</span>
               <span className="quote-info">
                 <span className="quote-translation">{quote.translation}</span>
+                <span className="quote-source">{quote.author}</span>
               </span>
               <span className="row-arrow" aria-hidden="true">
                 <IconDiagonal />
@@ -103,9 +112,10 @@ export const Collection: React.FC<CollectionProps> = ({ onOpenQuote }) => {
       </ol>
 
       {filteredQuotes.length === 0 && (
-        <p className="empty-state" id="empty-state">
-          Aucune citation trouvée.
-        </p>
+        <div className="empty-state" id="empty-state">
+          <p>Aucune citation trouvée.</p>
+          <button type="button" className="reset-search" onClick={() => { setSearchTerm(''); setActiveFilter('all'); }}>Afficher toutes les citations</button>
+        </div>
       )}
 
       <p className="sr-only" id="result-count" role="status">

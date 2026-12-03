@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { QUOTES } from '../data/quotes';
 import { IconClose, IconCopy, IconArrow } from './Icons';
 
@@ -18,6 +18,10 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   const [copyStatus, setCopyStatus] = useState('');
   const [direction, setDirection] = useState<'next' | 'prev' | null>(null);
   const [isClosing, setIsClosing] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
 
   const quote = QUOTES[quoteIndex] || QUOTES[0];
   const total = QUOTES.length;
@@ -44,23 +48,66 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   }, [onClose]);
 
   const handleClose = useCallback(() => {
+    if (isClosing) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finishClose();
     } else {
       setIsClosing(true);
     }
-  }, [finishClose]);
+  }, [finishClose, isClosing]);
 
   useEffect(() => {
     if (!isOpen) return;
+    const opener = document.activeElement;
     document.body.classList.add('reader-open');
-    return () => document.body.classList.remove('reader-open');
+    closeButtonRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.classList.remove('reader-open');
+      touchStartRef.current = null;
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    touchStartRef.current = null;
+  }, [quoteIndex, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isClosing) {
+        if (['Tab', 'Escape', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const dialog = dialogRef.current;
+        const controls = dialog
+          ? Array.from(dialog.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+          )).filter((element) => element.getClientRects().length > 0)
+          : [];
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (!first) {
+          e.preventDefault();
+          dialog?.focus({ preventScroll: true });
+        } else if (!dialog?.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus({ preventScroll: true });
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         handleClose();
@@ -75,9 +122,45 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleClose, handlePrev, handleNext]);
+  }, [isOpen, isClosing, handleClose, handlePrev, handleNext]);
+
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    touchStartRef.current = null;
+    const target = event.target;
+    if (isClosing || event.touches.length !== 1 ||
+      (target instanceof Element && target.closest('button, a, input, [role="button"]')) ||
+      window.getSelection()?.toString()) return;
+    const touch = event.touches[0];
+    touchStartRef.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY, time: performance.now() };
+  };
+
+  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    if (!start) return;
+    const touch = Array.from(event.touches).find(({ identifier }) => identifier === start.id);
+    if (event.touches.length !== 1 || !touch ||
+      (Math.abs(touch.clientY - start.y) > 12 &&
+        Math.abs(touch.clientY - start.y) > Math.abs(touch.clientX - start.x))) {
+      touchStartRef.current = null;
+    }
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || isClosing || event.touches.length > 0 ||
+      performance.now() - start.time > 900 || window.getSelection()?.toString()) return;
+    const touch = Array.from(event.changedTouches).find(({ identifier }) => identifier === start.id);
+    if (!touch) return;
+    const distanceX = touch.clientX - start.x;
+    const distanceY = touch.clientY - start.y;
+    if (Math.abs(distanceX) < 60 || Math.abs(distanceX) < Math.abs(distanceY) * 1.5) return;
+    if (distanceX < 0) handleNext();
+    else handlePrev();
+  };
 
   const handleCopy = async () => {
+    if (isClosing) return;
     try {
       await navigator.clipboard.writeText(
         `${quote.latin}\n${quote.translation}\n— ${quote.author}`
@@ -94,6 +177,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       className={isClosing ? 'reader-backdrop is-closing' : 'reader-backdrop'}
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget && isClosing) finishClose();
@@ -102,37 +186,50 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
       aria-modal="true"
       aria-labelledby="reader-latin"
       aria-describedby="reader-translation"
+      tabIndex={-1}
     >
       <div className="reader-top">
         <span className="wordmark">
           LATIN<span className="brand-period">.</span>
         </span>
         <button
+          ref={closeButtonRef}
           type="button"
           className="reader-close"
           onClick={handleClose}
           aria-label="Fermer la lecture"
+          disabled={isClosing}
         >
           Fermer <IconClose />
         </button>
       </div>
 
-      <div key={quoteIndex} className="reader-content" data-direction={direction}>
-        <h2 id="reader-latin">{quote.latin}</h2>
-        <p id="reader-translation">{quote.translation}</p>
-        <p className="reader-author" id="reader-author">{quote.author}</p>
+      <div
+        ref={scrollRef}
+        className="reader-scroll"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={() => { touchStartRef.current = null; }}
+      >
+        <div key={quoteIndex} className="reader-content" data-direction={direction}>
+          <h2 id="reader-latin" lang="la">{quote.latin}</h2>
+          <p id="reader-translation">{quote.translation}</p>
+          <p className="reader-author" id="reader-author">{quote.author}</p>
 
-        <button
-          type="button"
-          className="copy-button"
-          id="copy-quote"
-          onClick={handleCopy}
-        >
-          <IconCopy /> Copier
-        </button>
-        <p className="copy-status" id="copy-status" role="status">
-          {copyStatus}
-        </p>
+          <button
+            type="button"
+            className="copy-button"
+            id="copy-quote"
+            onClick={handleCopy}
+            disabled={isClosing}
+          >
+            <IconCopy /> Copier
+          </button>
+          <p className="copy-status" id="copy-status" role="status">
+            {copyStatus}
+          </p>
+        </div>
       </div>
 
       <div className="reader-bottom">
@@ -142,6 +239,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
           id="previous-quote"
           onClick={handlePrev}
           aria-label="Citation précédente"
+          disabled={isClosing}
         >
           <IconArrow />
           <span>Précédente</span>
@@ -152,6 +250,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
           id="next-quote"
           onClick={handleNext}
           aria-label="Citation suivante"
+          disabled={isClosing}
         >
           <span>Suivante</span>
           <IconArrow />

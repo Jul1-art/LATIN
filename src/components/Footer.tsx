@@ -33,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({
     <footer className="site-footer">
       <div className="wrap">
         <div className="footer-top">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div className="footer-actions">
             <button
               type="button"
               className="text-button"

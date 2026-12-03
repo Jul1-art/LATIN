@@ -16,13 +16,35 @@ export const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<'home' | 'credits'>('home');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [showMobileDock, setShowMobileDock] = useState(false);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const modalOpen = selectedQuoteIndex !== null || isFilmOpen;
+  const dockVisible = showMobileDock && !modalOpen && !isEditing;
 
   useEffect(() => {
-    const updateDockVisibility = () => setShowMobileDock(window.scrollY > 160);
+    const updateDockVisibility = () => {
+      const masthead = document.querySelector('.home-masthead');
+      setShowMobileDock(!!masthead && masthead.getBoundingClientRect().bottom < 80);
+      const everyday = document.getElementById('au-quotidien');
+      const collection = document.getElementById('citations');
+      const readingLine = window.innerHeight * .35;
+      setActiveSection(everyday && everyday.getBoundingClientRect().top <= readingLine
+        ? 'au-quotidien'
+        : collection && collection.getBoundingClientRect().top <= readingLine ? 'citations' : null);
+    };
+    const updateEditing = () => setIsEditing(document.activeElement instanceof HTMLInputElement);
     window.addEventListener('scroll', updateDockVisibility, { passive: true });
+    window.addEventListener('resize', updateDockVisibility);
+    document.addEventListener('focusin', updateEditing);
+    document.addEventListener('focusout', updateEditing);
     updateDockVisibility();
-    return () => window.removeEventListener('scroll', updateDockVisibility);
-  }, []);
+    return () => {
+      window.removeEventListener('scroll', updateDockVisibility);
+      window.removeEventListener('resize', updateDockVisibility);
+      document.removeEventListener('focusin', updateEditing);
+      document.removeEventListener('focusout', updateEditing);
+    };
+  }, [currentView]);
 
   const handleRandomQuote = () => {
     const current = selectedQuoteIndex ?? 0;
@@ -53,7 +75,7 @@ export const App: React.FC = () => {
 
   return (
     <>
-      <div className={isTransitioning ? 'view-transition-out' : 'view-transition-in'}>
+      <div className={isTransitioning ? 'view-transition-out' : 'view-transition-in'} inert={modalOpen}>
         <a className="skip-link" href="#citations">
           Aller aux citations
         </a>
@@ -76,13 +98,13 @@ export const App: React.FC = () => {
       </div>
 
       <nav
-        className={`mobile-dock${showMobileDock ? ' is-visible' : ''}`}
+        className={`mobile-dock${dockVisible ? ' is-visible' : ''}`}
         aria-label="Navigation rapide"
-        aria-hidden={!showMobileDock}
-        inert={!showMobileDock}
+        aria-hidden={!dockVisible}
+        inert={!dockVisible}
       >
-        <a href="#citations">Citations</a>
-        <a href="#au-quotidien">Quotidien</a>
+        <a href="#citations" aria-current={activeSection === 'citations' ? 'location' : undefined}>Citations</a>
+        <a href="#au-quotidien" aria-current={activeSection === 'au-quotidien' ? 'location' : undefined}>Quotidien</a>
         <button type="button" onClick={handleRandomQuote}>Au hasard</button>
       </nav>
 
