@@ -99,6 +99,7 @@ export const App: React.FC = () => {
 
       <nav
         className={`mobile-dock${dockVisible ? ' is-visible' : ''}`}
+        data-active={activeSection ?? 'citations'}
         aria-label="Navigation rapide"
         aria-hidden={!dockVisible}
         inert={!dockVisible}
