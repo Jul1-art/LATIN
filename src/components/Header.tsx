@@ -61,18 +61,22 @@ export const Header: React.FC<HeaderProps> = ({ onRandomQuote }) => {
           aria-expanded={menuOpen}
           aria-controls="compact-navigation"
           aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={() => setMenuOpen(open => !open)}
         >
           {menuOpen ? <IconClose /> : <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>}
         </button>
       </div>
-      {menuOpen && (
-        <nav id="compact-navigation" className="compact-nav" aria-label="Navigation compacte">
-          <a href="#accueil" onClick={() => setMenuOpen(false)}>Découvrir <span>01</span></a>
-          <a href="#citations" onClick={() => setMenuOpen(false)}>Les citations <span>02</span></a>
-          <a href="#au-quotidien" onClick={() => setMenuOpen(false)}>Au quotidien <span>03</span></a>
-        </nav>
-      )}
+      <nav
+        id="compact-navigation"
+        className={`compact-nav${menuOpen ? ' is-open' : ''}`}
+        aria-label="Navigation compacte"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+      >
+        <a href="#accueil" onClick={() => setMenuOpen(false)}>Découvrir <span>01</span></a>
+        <a href="#citations" onClick={() => setMenuOpen(false)}>Les citations <span>02</span></a>
+        <a href="#au-quotidien" onClick={() => setMenuOpen(false)}>Au quotidien <span>03</span></a>
+      </nav>
     </header>
   );
 };
