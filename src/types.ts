@@ -3,7 +3,7 @@ export interface Quote {
   latin: string;
   translation: string;
   author: string;
-  icon: string;
+  example: string;
   category: 'life' | 'courage' | 'wisdom';
   numeral: string;
 }

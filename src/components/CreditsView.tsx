@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { IconArrow } from './Icons';
+import { IconClose, Wordmark } from './Icons';
+import './CreditsView.css';
 
 interface CreditsViewProps {
   onClose: () => void;
@@ -7,7 +8,7 @@ interface CreditsViewProps {
 
 export const CreditsView: React.FC<CreditsViewProps> = ({ onClose }) => {
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector<HTMLElement>('.credits-close-btn')?.focus({ preventScroll: true });
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -16,28 +17,32 @@ export const CreditsView: React.FC<CreditsViewProps> = ({ onClose }) => {
   }, [onClose]);
 
   return (
-    <div className="credits-view">
+    <div className="credits-view" role="dialog" aria-modal="true" aria-labelledby="credits-title" onKeyDown={e => {
+      if (e.key !== 'Tab') return;
+      const controls = e.currentTarget.querySelectorAll<HTMLElement>('a,button');
+      const first = controls[0], last = controls[controls.length - 1];
+      if (e.shiftKey && e.target === first) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && e.target === last) { e.preventDefault(); first.focus(); }
+    }}>
       <header className="credits-header wrap">
         <button
           type="button"
           onClick={onClose}
-          className="credits-brand"
+          className="credits-brand" aria-label="Latin, retour au site"
         >
-          LATIN<span className="brand-period">.</span>
+          <Wordmark />
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="credits-close-btn back text-button"
+          className="credits-close-btn reader-close"
         >
-          Retour au site <IconArrow />
+          Fermer <IconClose />
         </button>
       </header>
 
-      <main className="credits-main wrap">
-        <h1 className="credits-title">
-          Crédits du film.
-        </h1>
+      <div className="credits-main wrap">
+        <h2 className="credits-title" id="credits-title">Sources et <em>crédits.</em></h2>
         <p className="credits-intro">
           Treize citations latines, leurs traductions et une séquence sur le latin au quotidien.
         </p>
@@ -56,7 +61,7 @@ export const CreditsView: React.FC<CreditsViewProps> = ({ onClose }) => {
               <li><a href="https://www.pexels.com/video/a-man-freestyle-swimming-8685988/">Natation · Kindel Media</a></li>
               <li><a href="https://www.pexels.com/video/people-talking-while-holding-a-cup-of-coffee-5908344/">Conversation · Katerina Holmes</a></li>
             </ul>
-            <p className="credits-article-description">Les plans sont raccourcis et recadrés pour le montage.</p>
+            <p className="credits-article-description">Les extraits et les images fixes du site proviennent du film et de ses rushes. Les plans ont été raccourcis et recadrés.</p>
           </div>
         </article>
 
@@ -67,7 +72,13 @@ export const CreditsView: React.FC<CreditsViewProps> = ({ onClose }) => {
           </div>
         </article>
 
-      </main>
+        <article className="credits-article">
+          <div className="credits-article-content">
+            <h2>Graphisme</h2>
+            <p className="credits-article-description">Le portrait de marbre des archives du projet est associé à deux créations 3D pour le site, le casque et l’ordinateur. Les caractères Instrument Serif, Instrument Sans et Nothing You Could Do sont diffusés sous licence SIL Open Font License.</p>
+          </div>
+        </article>
+      </div>
 
       <footer className="credits-footer wrap">
         <span>LATIN — Pour la vie</span>

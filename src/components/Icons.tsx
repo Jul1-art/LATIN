@@ -76,7 +76,26 @@ export const IconSettings = ({ className = "icon" }: { className?: string }) => 
 );
 
 export const IconLogoMark = ({ className = "logo-mark" }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-    <path d="M5 26V6h5v15h17v5zM16 6h5v9h-5zM25 6h3v9h-3z" fill="currentColor" stroke="none" />
+  <svg className={className} viewBox="0 0 36 37" aria-hidden="true">
+    <path d="M1 0h34a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V1a1 1 0 0 1 1-1ZM3 6h30v4h-2a3 3 0 0 1-3-2v2H8V8a3 3 0 0 1-3 2H3zM7 12h5l-1 19H6zm9 0h4l.5 19h-5zm8 0h5l1 19h-5zM4 33h28v4H4z" fill="currentColor" />
+  </svg>
+);
+
+export const IconDice = () => (
+  <svg className="icon dice" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="4" />
+    <path d="M7.7 7.7h.01m8.58 0h.01M12 12h.01M7.7 16.3h.01m8.58 0h.01" strokeWidth="2.8" strokeLinecap="round" />
+  </svg>
+);
+
+export const Wordmark = () => (
+  <span className="wordmark"><IconLogoMark /><span>LATIN<span className="brand-period">.</span></span></span>
+);
+
+export const Rosette = () => (
+  <svg viewBox="-24 -24 48 48" aria-hidden="true" className="rosette" fill="currentColor">
+    {Array.from({ length: 6 }, (_, i) => (
+      <path key={i} d="M-3.3-23h6.6L1.7-3V3l1.6 20h-6.6l1.6-20V-3z" transform={'rotate(' + i * 30 + ')'} />
+    ))}
   </svg>
 );

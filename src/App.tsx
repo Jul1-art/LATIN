@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Featured } from './components/Featured';
@@ -9,124 +9,88 @@ import { ReaderModal } from './components/ReaderModal';
 import { FilmModal } from './components/FilmModal';
 import { CreditsView } from './components/CreditsView';
 import { QUOTES } from './data/quotes';
+import { IconArrow, IconDice } from './components/Icons';
 
-export const App: React.FC = () => {
-  const [selectedQuoteIndex, setSelectedQuoteIndex] = useState<number | null>(null);
-  const [isFilmOpen, setIsFilmOpen] = useState(false);
-  const [currentView, setCurrentView] = useState<'home' | 'credits'>('home');
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [showMobileDock, setShowMobileDock] = useState(false);
-  const [activeSection, setActiveSection] = useState<string | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const modalOpen = selectedQuoteIndex !== null || isFilmOpen;
-  const dockVisible = showMobileDock && !modalOpen && !isEditing;
+type Dialog = number | 'film' | 'credits' | null;
+
+function Dock({ onRandomQuote }: { onRandomQuote: () => void }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setShow(entry.boundingClientRect.bottom <= 0));
+    observer.observe(document.querySelector('.home-masthead')!);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <nav className="mobile-dock" aria-label="Navigation rapide" inert={!show} data-show={show}>
+      <a aria-label="Retour en haut" href="#accueil"><IconArrow /></a>
+      <a href="#citations">Citations</a>
+      <a href="#au-quotidien">Quotidien</a>
+      <button type="button" onClick={onRandomQuote}><IconDice /> Au hasard</button>
+    </nav>
+  );
+}
+
+export default function App() {
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [playing, setPlaying] = useState(false);
+  const [audioMessage, setAudioMessage] = useState('');
+  const music = useRef<HTMLAudioElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const lastQuote = useRef<number | null>(null);
+
+  function open(next: Dialog) {
+    if (dialog === null && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
+    if (typeof next === 'number') lastQuote.current = next;
+    if (next === 'film') music.current?.pause();
+    setDialog(next);
+  }
+
+  function randomQuote() {
+    const last = lastQuote.current;
+    const next = Math.floor(Math.random() * (QUOTES.length - (last === null ? 0 : 1)));
+    open(last !== null && next >= last ? next + 1 : next);
+  }
+
+  function toggleMusic() {
+    const audio = music.current!;
+    if (!audio.paused) { audio.pause(); return; }
+    audio.volume = .38;
+    setAudioMessage('');
+    audio.play().catch(error => {
+      if (error.name !== 'AbortError') setAudioMessage('La musique est indisponible.');
+    });
+  }
 
   useEffect(() => {
-    const updateDockVisibility = () => {
-      const masthead = document.querySelector('.home-masthead');
-      setShowMobileDock(!!masthead && masthead.getBoundingClientRect().bottom < 80);
-      const everyday = document.getElementById('au-quotidien');
-      const collection = document.getElementById('citations');
-      const readingLine = window.innerHeight * .35;
-      setActiveSection(everyday && everyday.getBoundingClientRect().top <= readingLine
-        ? 'au-quotidien'
-        : collection && collection.getBoundingClientRect().top <= readingLine ? 'citations' : null);
-    };
-    const updateEditing = () => setIsEditing(document.activeElement instanceof HTMLInputElement);
-    window.addEventListener('scroll', updateDockVisibility, { passive: true });
-    window.addEventListener('resize', updateDockVisibility);
-    document.addEventListener('focusin', updateEditing);
-    document.addEventListener('focusout', updateEditing);
-    updateDockVisibility();
-    return () => {
-      window.removeEventListener('scroll', updateDockVisibility);
-      window.removeEventListener('resize', updateDockVisibility);
-      document.removeEventListener('focusin', updateEditing);
-      document.removeEventListener('focusout', updateEditing);
-    };
-  }, [currentView]);
-
-  const handleRandomQuote = () => {
-    const current = selectedQuoteIndex ?? 0;
-    const offset = 1 + Math.floor(Math.random() * (QUOTES.length - 1));
-    const nextIndex = (current + offset) % QUOTES.length;
-    setSelectedQuoteIndex(nextIndex);
-  };
-
-  const handleOpenQuote = (index: number) => {
-    setSelectedQuoteIndex(index);
-  };
-
-  const handleViewChange = (newView: 'home' | 'credits') => {
-    setIsTransitioning(true);
-    setTimeout(() => {
-      setCurrentView(newView);
-      setIsTransitioning(false);
-    }, 400);
-  };
-
-  if (currentView === 'credits') {
-    return (
-      <div className={isTransitioning ? 'view-transition-out' : 'view-transition-in'}>
-        <CreditsView onClose={() => handleViewChange('home')} />
-      </div>
-    );
-  }
+    if (dialog === null) {
+      opener.current?.focus({ preventScroll: true });
+      opener.current = null;
+    }
+  }, [dialog]);
 
   return (
     <>
-      <div className={isTransitioning ? 'view-transition-out' : 'view-transition-in'} inert={modalOpen}>
-        <a className="skip-link" href="#citations">
-          Aller aux citations
-        </a>
-
+      <audio ref={music} src={import.meta.env.BASE_URL + 'film/music/adventure.mp3'} loop preload="none"
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <div className="site" inert={dialog !== null}>
+        <a className="skip-link" href="#citations">Aller aux citations</a>
         <main>
           <div className="home-masthead">
-            <img className="home-masthead-photo" src={`${import.meta.env.BASE_URL}assets/colosseum.webp`} alt="" fetchPriority="high" />
-            <Header onRandomQuote={handleRandomQuote} />
-            <Hero onOpenFilm={() => setIsFilmOpen(true)} />
+            <Header onRandomQuote={randomQuote} playing={playing} onToggleMusic={toggleMusic} />
+            {audioMessage && <p className="audio-error" role="status">{audioMessage}</p>}
+            <Hero onOpenFilm={() => open('film')} playing={playing} onToggleMusic={toggleMusic} />
           </div>
-          <Featured onOpenQuote={handleOpenQuote} />
-          <Collection onOpenQuote={handleOpenQuote} />
-          <Everyday onOpenQuote={handleOpenQuote} />
+          <Featured onOpenQuote={open} />
+          <Collection onOpenQuote={open} />
+          <Everyday onOpenQuote={open} />
         </main>
-
-        <Footer
-          onOpenFilm={() => setIsFilmOpen(true)}
-          onOpenCredits={() => handleViewChange('credits')}
-        />
+        <Footer onOpenFilm={() => open('film')} onOpenCredits={() => open('credits')} />
+        <Dock onRandomQuote={randomQuote} />
       </div>
-
-      <nav
-        className={`mobile-dock${dockVisible ? ' is-visible' : ''}`}
-        data-active={activeSection ?? 'citations'}
-        aria-label="Navigation rapide"
-        aria-hidden={!dockVisible}
-        inert={!dockVisible}
-      >
-        <a href="#citations" aria-current={activeSection === 'citations' ? 'location' : undefined}>Citations</a>
-        <a href="#au-quotidien" aria-current={activeSection === 'au-quotidien' ? 'location' : undefined}>Quotidien</a>
-        <button type="button" onClick={handleRandomQuote}>Au hasard</button>
-      </nav>
-
-      {/* Modals are outside the transition wrapper so they work normally */}
-      <ReaderModal
-        isOpen={selectedQuoteIndex !== null}
-        quoteIndex={selectedQuoteIndex ?? 0}
-        onClose={() => setSelectedQuoteIndex(null)}
-        onSelectQuote={setSelectedQuoteIndex}
-      />
-
-      <FilmModal
-        isOpen={isFilmOpen}
-        onClose={() => setIsFilmOpen(false)}
-        onOpenCredits={() => {
-          setIsFilmOpen(false);
-          handleViewChange('credits');
-        }}
-      />
+      <ReaderModal isOpen={typeof dialog === 'number'} quoteIndex={typeof dialog === 'number' ? dialog : 0}
+        onClose={() => setDialog(null)} onSelectQuote={open} />
+      <FilmModal isOpen={dialog === 'film'} onClose={() => setDialog(null)} onOpenCredits={() => open('credits')} />
+      {dialog === 'credits' && <CreditsView onClose={() => setDialog(null)} />}
     </>
   );
-};
-
-export default App;
+}

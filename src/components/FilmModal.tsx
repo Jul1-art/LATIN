@@ -11,6 +11,7 @@ import {
   IconClose,
   IconArrow,
 } from './Icons';
+import './Film.css';
 import './FilmLaunch.css';
 
 interface FilmModalProps {
@@ -30,7 +31,10 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const captionsRef = useRef<HTMLTrackElement>(null);
   const launchButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
 
+  const [filmSource] = useState(() => import.meta.env.BASE_URL + 'assets/' +
+    (matchMedia('(orientation: portrait)').matches ? 'latin-intro-mobile.mp4' : 'latin-intro.mp4'));
   const [mode, setMode] = useState<'launch' | 'playing' | 'paused' | 'ended'>('launch');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(FILM_DURATION);
@@ -46,14 +50,12 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   const hideTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const opener = document.activeElement;
     document.body.classList.add('film-open');
     launchButtonRef.current?.focus({ preventScroll: true });
     if (captionsRef.current) captionsRef.current.track.mode = 'disabled';
     return () => {
       document.body.classList.remove('film-open');
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
   }, []);
 
@@ -76,13 +78,20 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
     const video = videoRef.current;
     if (!video) return;
     setPlaybackError('');
+    if (video.error) video.load();
     if (startTime !== undefined || video.ended) video.currentTime = startTime ?? 0;
     try {
       await video.play();
-    } catch {
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setMode('launch');
       setPlaybackError('La lecture a échoué. Réessaie de lancer le film.');
     }
   }, []);
+
+  // The user already requested playback from the home page. Keep a second
+  // launch action available if the browser requires another interaction.
+  useEffect(() => { void handlePlay(); }, [handlePlay]);
 
   const handlePause = useCallback(() => {
     if (videoRef.current) videoRef.current.pause();
@@ -96,9 +105,12 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   const handleToggleSound = useCallback(() => {
     const newMuted = !isMuted;
     setIsMuted(newMuted);
-    if (videoRef.current) videoRef.current.muted = newMuted;
+    if (videoRef.current) {
+      if (!newMuted && volume === 0) { setVolume(50); videoRef.current.volume = .5; }
+      videoRef.current.muted = newMuted;
+    }
     showControlsTemporarily();
-  }, [isMuted, showControlsTemporarily]);
+  }, [isMuted, volume, showControlsTemporarily]);
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value);
@@ -136,6 +148,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
 
   const handleChapterClick = (startTime: number) => {
     setSettingsOpen(false);
+    settingsButtonRef.current?.focus();
     void handlePlay(startTime);
   };
 
@@ -148,7 +161,8 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
         await document.exitFullscreen();
       }
     } catch {
-      // ignore
+      const native = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?(): void }) | null;
+      native?.webkitEnterFullscreen?.();
     }
     showControlsTemporarily();
   }, [showControlsTemporarily]);
@@ -166,6 +180,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
         if (settingsOpen) {
           e.preventDefault();
           setSettingsOpen(false);
+          settingsButtonRef.current?.focus();
           return;
         }
         if (document.fullscreenElement) {
@@ -230,6 +245,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
       aria-label="LATIN — le film"
       tabIndex={-1}
       onPointerMove={showControlsTemporarily}
+      onFocus={showControlsTemporarily}
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
         const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href], button, input'))
@@ -248,9 +264,16 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
       <video
         ref={videoRef}
         className="latin-film-video"
+        src={filmSource}
         playsInline
         preload="metadata"
         muted={isMuted}
+        onError={event => {
+          if (event.currentTarget.error) {
+            setMode('launch');
+            setPlaybackError('Le film est indisponible. Vérifiez la connexion et relancez la lecture.');
+          }
+        }}
         onLoadedMetadata={() => {
           if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
             setDuration(videoRef.current.duration);
@@ -271,8 +294,6 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
           setCurrentTime(event.currentTarget.currentTime);
         }}
       >
-        <source src={`${import.meta.env.BASE_URL}assets/latin-intro-mobile.mp4`} media="(orientation: portrait)" type="video/mp4" />
-        <source src={`${import.meta.env.BASE_URL}assets/latin-intro.mp4`} type="video/mp4" />
         {FILM_CAPTIONS && <track
           ref={captionsRef}
           kind="captions"
@@ -410,6 +431,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
                 setSettingsOpen(!settingsOpen);
                 showControlsTemporarily();
               }}
+              ref={settingsButtonRef}
               aria-expanded={settingsOpen}
               aria-label="Réglages du film"
               title="Réglages et chapitres"

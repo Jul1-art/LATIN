@@ -1,0 +1,31 @@
+.site-footer { overflow: clip; }
+.cinema { overflow: clip; background: #000; color: var(--paper); }
+.cinema .wrap { display: grid; grid-template-columns: .85fr 1fr; align-items: center; gap: 3%; padding: clamp(52px,5.7vw,120px) 0; }
+.film-heading { z-index: 1; }
+.film-heading h2 { font-size: clamp(94px,11vw,198px); line-height: .88; }
+.film-heading em { color: #ff634d; }
+.film-heading .btn { margin-top: clamp(28px,3.3vw,58px); color: var(--ink); background: var(--paper); }
+.film-heading .btn span { font-weight: 400; }
+.film-heading .btn:hover { background: #ffd3c9; }
+.film-heading .btn:focus-visible { outline-color: white; }
+.planet { width: 100%; position: relative; aspect-ratio: 1; }
+.globe { width: 100%; height: 100%; position: absolute; top: 6%; }
+.orbit { position: absolute; inset: -4%; width: 108%; rotate: 41deg; color: #fff9; }
+.footer-links { display: flex; align-items: center; gap: clamp(28px,4vw,80px); justify-content: flex-end; border-bottom: 1px solid var(--line); padding-block: 28px; }
+.footer-links a:first-child { margin-right: auto; display: flex; }
+.back-top .icon { transform: rotate(-90deg); }
+.back-top:hover .icon { transform: translateY(-3px) rotate(-90deg); }
+.footer-word { display: flex; overflow: hidden; justify-content: space-between; margin: 0 -.033em; font: normal min(33.8vw,594px)/1 var(--serif); letter-spacing: -.02em; }
+.footer-letter > span { display: block; transform-origin: center bottom; transition: color .26s, transform .6s var(--ease); }
+.footer-letter:last-child { color: var(--red); }
+.footer-letter:hover > span { transform: translateY(-3.6%) rotate(-4deg); color: var(--red); }
+.footer-letter:nth-child(even):hover > span { transform: translateY(-3.6%) rotate(5deg); }
+@media (max-width: 760px) {
+  .cinema .wrap { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 35px; }
+  .planet { width: min(94%,420px); }
+  .film-heading h2 { font-size: 19vw; }
+  .footer-links { justify-content: space-between; gap: 10px; padding-block: 16px; }
+  .footer-links a:first-child { display: none; }
+  .footer-links :is(.text-button,.back-top) { font-size: .85rem; gap: 5px; }
+  .site-footer { padding-bottom: calc(81px + env(safe-area-inset-bottom)); }
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { QUOTES } from '../data/quotes';
-import { IconClose, IconCopy, IconArrow } from './Icons';
+import './ReaderModal.css';
+import { QUOTES, sceneImage } from '../data/quotes';
+import { IconClose, IconCopy, IconArrow, Wordmark, Rosette } from './Icons';
 
 interface ReaderModalProps {
   quoteIndex: number;
@@ -48,25 +49,23 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   }, [onClose]);
 
   const handleClose = useCallback(() => {
-    if (isClosing) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finishClose();
-    } else {
-      setIsClosing(true);
-    }
+    if (!isClosing) setIsClosing(true);
+  }, [isClosing]);
+
+  useEffect(() => {
+    if (!isClosing) return;
+    // Keep the dialog dismissible if the exit animation is interrupted.
+    const timer = window.setTimeout(finishClose, 250);
+    return () => window.clearTimeout(timer);
   }, [finishClose, isClosing]);
 
   useEffect(() => {
     if (!isOpen) return;
-    const opener = document.activeElement;
     document.body.classList.add('reader-open');
     closeButtonRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.classList.remove('reader-open');
       touchStartRef.current = null;
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
     };
   }, [isOpen]);
 
@@ -180,7 +179,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
       ref={dialogRef}
       className={isClosing ? 'reader-backdrop is-closing' : 'reader-backdrop'}
       onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget && isClosing) finishClose();
+        if (event.target === event.currentTarget && isClosing && event.animationName === 'reader-out') finishClose();
       }}
       role="dialog"
       aria-modal="true"
@@ -189,9 +188,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
       tabIndex={-1}
     >
       <div className="reader-top">
-        <span className="wordmark">
-          LATIN<span className="brand-period">.</span>
-        </span>
+        <Wordmark />
         <button
           ref={closeButtonRef}
           type="button"
@@ -213,22 +210,23 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
         onTouchCancel={() => { touchStartRef.current = null; }}
       >
         <div key={quoteIndex} className="reader-content" data-direction={direction}>
-          <h2 id="reader-latin" lang="la">{quote.latin}</h2>
-          <p id="reader-translation">{quote.translation}</p>
-          <p className="reader-author" id="reader-author">{quote.author}</p>
-
-          <button
-            type="button"
-            className="copy-button"
-            id="copy-quote"
-            onClick={handleCopy}
-            disabled={isClosing}
-          >
-            <IconCopy /> Copier
-          </button>
-          <p className="copy-status" id="copy-status" role="status">
-            {copyStatus}
-          </p>
+          <div className="reader-visual" aria-hidden="true">
+            <img src={sceneImage(quote.id)} alt="" width="800" height="800" />
+            <span>{quote.numeral}</span>
+            <Rosette />
+          </div>
+          <div className="reader-story">
+            <div aria-live="polite" aria-atomic="true">
+              <h2 id="reader-latin" lang="la" data-long={quote.latin.length > 24}>{quote.latin}</h2>
+              <p id="reader-translation">{quote.translation}</p>
+              <p className="reader-author">{quote.author}</p>
+              <p className="reader-example">{quote.example}</p>
+            </div>
+            <button type="button" className="copy-button" id="copy-quote" onClick={handleCopy} disabled={isClosing}>
+              <IconCopy /> Copier la citation
+            </button>
+            <p className="copy-status" role="status">{copyStatus}</p>
+          </div>
         </div>
       </div>
 
@@ -244,7 +242,8 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
           <IconArrow />
           <span>Précédente</span>
         </button>
-        <span id="reader-position">{positionText}</span>
+        <span id="reader-position" aria-live="polite">{positionText}</span>
+        <span className="reader-progress" aria-hidden="true" style={{ transform: 'scaleX(' + (quoteIndex + 1) / total + ')' }} />
         <button
           type="button"
           id="next-quote"

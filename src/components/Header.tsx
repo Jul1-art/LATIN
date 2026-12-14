@@ -1,82 +1,72 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { IconLogoMark, IconDiagonal, IconClose } from './Icons';
+import { useEffect, useRef, useState } from 'react';
+import { IconClose, IconDice, Wordmark } from './Icons';
 
 interface HeaderProps {
   onRandomQuote: () => void;
+  onToggleMusic: () => void;
+  playing: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onRandomQuote }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+const links = [
+  ['#accueil', 'Accueil'], ['#citations', 'Citations'], ['#au-quotidien', 'Au quotidien'], ['#film', 'Le film']
+];
+
+export function Header({ onRandomQuote, playing, onToggleMusic }: HeaderProps) {
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    if (!open) return;
+    const closeOutside = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) setOpen(false);
     };
-    const closeWithEscape = (event: KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      setMenuOpen(false);
-      menuButtonRef.current?.focus();
+      setOpen(false);
+      menuButton.current?.focus();
     };
-    const desktop = window.matchMedia('(min-width: 901px)');
-    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    const desktop = matchMedia('(min-width: 901px)');
+    const close = () => setOpen(false);
     document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('keydown', closeWithEscape);
-    desktop.addEventListener('change', closeOnDesktop);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', escape);
+    desktop.addEventListener('change', close);
     return () => {
       document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('keydown', closeWithEscape);
-      desktop.removeEventListener('change', closeOnDesktop);
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('keydown', escape);
+      desktop.removeEventListener('change', close);
     };
-  }, [menuOpen]);
+  }, [open]);
 
   return (
-    <header ref={headerRef} className="site-header wrap" id="accueil" role="banner">
-      <a className="wordmark header-wordmark" href="#accueil" aria-label="LATIN, accueil">
-        <IconLogoMark className="logo-mark" />
-        <span className="brand-letters">LATIN</span>
-        <span className="brand-period">.</span>
-      </a>
+    <header ref={header} className="site-header wrap" id="accueil">
+      <a className="header-wordmark" href="#accueil" aria-label="Latin, accueil" onClick={() => setOpen(false)}><Wordmark /></a>
       <nav className="main-nav" aria-label="Navigation principale">
-        <a href="#accueil" className="nav-link">Découvrir</a>
-        <a href="#citations" className="nav-link">
-          Les citations <span className="nav-count">13</span>
-        </a>
-        <a href="#au-quotidien" className="nav-link">Au quotidien</a>
+        {links.map(([href, label]) => (
+          <a href={href} className="nav-link" key={href}>{label}
+            {href === '#citations' && <sup className="nav-count">13</sup>}
+          </a>
+        ))}
       </nav>
       <div className="header-actions">
-        <button
-          type="button"
-          className="header-random header-btn-random"
-          onClick={onRandomQuote}
-        >
-          Au hasard <IconDiagonal className="icon" />
+        <button className="music-switch" type="button" aria-label="Musique d’ambiance" aria-pressed={playing}
+          title={playing ? 'Couper la musique' : 'Activer la musique'} onClick={onToggleMusic}>
+          <span className="equalizer" aria-hidden="true"><i /><i /><i /><i /><i /></span>
         </button>
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className="menu-toggle"
-          aria-expanded={menuOpen}
-          aria-controls="compact-navigation"
-          aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-          onClick={() => setMenuOpen(open => !open)}
-        >
-          {menuOpen ? <IconClose /> : <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>}
+        <button type="button" className="header-random btn" onClick={() => { setOpen(false); onRandomQuote(); }}>
+          <IconDice /> Au hasard
+        </button>
+        <button ref={menuButton} type="button" className="menu-toggle" aria-expanded={open}
+          aria-controls="compact-navigation" aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'} onClick={() => setOpen(!open)}>
+          {open ? <IconClose /> : <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>}
         </button>
       </div>
-      <nav
-        id="compact-navigation"
-        className={`compact-nav${menuOpen ? ' is-open' : ''}`}
-        aria-label="Navigation compacte"
-        aria-hidden={!menuOpen}
-        inert={!menuOpen}
-      >
-        <a href="#accueil" onClick={() => setMenuOpen(false)}>Découvrir <span>01</span></a>
-        <a href="#citations" onClick={() => setMenuOpen(false)}>Les citations <span>02</span></a>
-        <a href="#au-quotidien" onClick={() => setMenuOpen(false)}>Au quotidien <span>03</span></a>
+      <nav id="compact-navigation" className={'compact-nav' + (open ? ' is-open' : '')}
+        aria-label="Navigation compacte" aria-hidden={!open} inert={!open}>
+        {links.map(([href, label], index) => <a key={href} href={href} onClick={() => setOpen(false)}>{label} <span>0{index + 1}</span></a>)}
       </nav>
     </header>
   );
-};
+}
