@@ -50,11 +50,12 @@ export function useSectionScroll() {
           window.scrollTo({ top: destination(), behavior: 'instant' });
           focusTarget(target);
         };
-        if (reducedMotion.matches || event.detail === 0 || link.classList.contains('skip-link') || distance < 2) {
+        if (link.classList.contains('skip-link') || distance < 2) {
           finish();
           return;
         }
-        const duration = Math.min(1200, 500 + Math.sqrt(distance) * 8);
+        // Keep deliberate section navigation visible, with a shorter transition when motion is reduced.
+        const duration = reducedMotion.matches ? 450 : Math.min(1200, 500 + Math.sqrt(distance) * 8);
         let started: number | undefined;
         const tick = (now: number) => {
           started ??= now;
