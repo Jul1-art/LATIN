@@ -305,5 +305,23 @@
     "license": "CC BY 4.0",
     "license_url": "https://www.eso.org/public/copyright/",
     "license_evidence": "Official page describes real timelapse panorama footage at VLT; official copyright body licenses videos CC BY 4.0. Published SHA-256 matches downloaded file. Excerpt 2–12.25 seconds, crop, grading, captions and 60 fps cadence conversion; no AI or generated objects."
+  },
+  {
+    "file": "rome.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Giovanni_Battista_Piranesi_-_Views_of_Rome-_The_Colosseum_-_1922.225_-_Cleveland_Museum_of_Art.jpg",
+    "sha256": "b76c6811d7957741db14deff92a43e7d4329e7c3bc90521eb30870e15aa38cee",
+    "author": "Giovanni Battista Piranesi, 1776. Cleveland Museum of Art, Gift of Mrs. Pierson D. Briggs, 1922.225",
+    "license": "CC0 1.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Giovanni_Battista_Piranesi_-_Views_of_Rome-_The_Colosseum_-_1922.225_-_Cleveland_Museum_of_Art.jpg",
+    "changes": "Reframing, ink tones, masked animation and typography"
+  },
+  {
+    "file": "maze.svg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Radial-labyrinth.svg",
+    "sha256": "208a6b9ae7b9b95a89f0539a7c4b9782790519d6d57a189aa22c569f1a9cbf0b",
+    "author": "AnonMoos",
+    "license": "Public domain",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Radial-labyrinth.svg",
+    "changes": "Reframing, ink tones, masked animation and typography"
   }
 ]

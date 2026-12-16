@@ -26,8 +26,38 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  /* ScrollTrigger can restore an inline smooth-scroll setting. */
+  html { scroll-behavior: auto !important; }
+}
 body { margin: 0; font: 1rem/1.5 var(--sans); color: var(--ink); background: var(--paper) var(--texture); -webkit-font-smoothing: antialiased; }
 body.reader-open, body.film-open, body:has(.credits-view) { overflow: hidden; }
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    :is(html, .reader-scroll, .credits-view)::-webkit-scrollbar { width: 14px; }
+    :is(html, .reader-scroll, .credits-view)::-webkit-scrollbar-track {
+      background: linear-gradient(#19191518, #19191518) center / 2px 100% no-repeat var(--paper);
+    }
+    /* The transparent border keeps the whole 14px draggable. */
+    :is(html, .reader-scroll, .credits-view)::-webkit-scrollbar-thumb {
+      min-height: 44px;
+      border: 3px solid transparent;
+      border-radius: 99px;
+      background: var(--red) padding-box;
+    }
+    :is(html, .reader-scroll, .credits-view)::-webkit-scrollbar-thumb:hover {
+      border-inline-width: 2px;
+      background-color: var(--red-type);
+    }
+    :is(html, .reader-scroll, .credits-view)::-webkit-scrollbar-thumb:active { background-color: var(--ink); }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    html, .reader-scroll, .credits-view { scrollbar-width: thin; scrollbar-color: var(--red) var(--paper); }
+    body { scrollbar-color: auto; }
+  }
+}
+
 button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 button { padding: 0; border: 0; background: none; cursor: pointer; }
 a { text-decoration: none; }
@@ -64,13 +94,57 @@ svg, video, img { display: block; }
     bottom: max(12px, env(safe-area-inset-bottom)); gap: 4px; padding: 5px;
     transform: translate(-50%,calc(100% + 60px)); transition: transform .36s var(--ease);
     background: var(--ink); color: white; font-size: clamp(12px,3.5vw,15px); font-weight: 700;
-    white-space: nowrap; border-radius: 60px; box-shadow: 0 5px 28px #1e181536;
+    white-space: nowrap; border-radius: 60px;
+    box-shadow: 0 5px 28px #1e181536, inset 0 0 0 1px #f8f6ef18;
   }
   .mobile-dock[data-show=true] { transform: translate(-50%,0); }
   .site:has(input:focus) .mobile-dock { display: none; }
-  .mobile-dock :is(a,button) { min-height: 44px; display: flex; align-items: center; gap: 6px; padding-inline: 2.4vw; }
-  .mobile-dock a:first-child { transform: rotate(-90deg); padding: 0 7px; }
-  .mobile-dock button { border-radius: 40px; color: var(--ink); background: var(--paper); }
-  .mobile-dock .dice { width: 17px; transform: rotate(15deg); }
+  .mobile-dock :is(a,button) {
+    position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+    min-height: 44px; gap: 6px; padding-inline: 2.4vw; border-radius: 40px;
+    transition: transform .16s var(--ease), color .2s ease;
+  }
+  .mobile-dock :is(a,button)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: #f8f6ef14; opacity: 0; transform: scale(.92);
+    transition: transform .24s var(--ease), opacity .18s ease;
+  }
+  .mobile-dock .dock-top { width: 44px; flex: none; padding: 0; }
+  .mobile-dock .dock-top .icon { transform: rotate(-90deg); transition: transform .24s var(--ease); }
+  .mobile-dock .dock-section span { transition: transform .24s var(--ease); }
+  .mobile-dock .dock-section::after {
+    content: ''; position: absolute; bottom: 6px; left: 22%; right: 22%; height: 2px;
+    background: var(--red); border-radius: 2px; opacity: 0; transform: scaleX(.3); transform-origin: right;
+    pointer-events: none; transition: transform .24s var(--ease), opacity .18s ease;
+  }
+  .mobile-dock .dock-random { color: var(--ink); background: var(--paper); }
+  .mobile-dock .dock-random::before { background: var(--red-type); }
+  .mobile-dock .dice { width: 17px; transform: rotate(15deg); transition: transform .26s var(--ease); }
+  .mobile-dock :is(a,button):active:not(:focus-visible) { transform: scale(.96); transition-duration: .1s; }
+  .mobile-dock :is(a,button):focus-visible { outline: 2px solid var(--paper); outline-offset: -3px; }
+  .mobile-dock :is(a,button):focus-visible::before { opacity: 1; transform: scale(1); }
+  .mobile-dock .dock-section:focus-visible::after { opacity: 1; transform: scaleX(1); }
+  .mobile-dock .dock-random:focus-visible { color: var(--paper); }
+  .mobile-dock :is(a,button):focus-visible,
+  .mobile-dock :is(a,button):focus-visible::before,
+  .mobile-dock :is(a,button):focus-visible::after { transition: none; }
   .btn { min-height: 50px; }
+}
+
+@media (max-width: 760px) and (hover: hover) and (pointer: fine) {
+  .mobile-dock :is(a,button):hover::before { opacity: 1; transform: scale(1); }
+  .mobile-dock .dock-section:hover::after { opacity: 1; transform: scaleX(1); transform-origin: left; }
+  .mobile-dock .dock-section:hover span { transform: translateY(-1px); }
+  .mobile-dock .dock-top:hover .icon { transform: translateY(-3px) rotate(-90deg); }
+  .mobile-dock .dock-random:hover { color: var(--paper); }
+  .mobile-dock .dock-random:hover .dice { transform: rotate(-75deg) scale(1.08); }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .mobile-dock, .mobile-dock :is(a,button), .mobile-dock .icon, .mobile-dock span,
+  .mobile-dock :is(a,button)::before, .mobile-dock :is(a,button)::after { transition: none; }
+  .mobile-dock :is(a,button):active:not(:focus-visible),
+  .mobile-dock .dock-section:hover span { transform: none; }
+  .mobile-dock .dock-top:hover .icon { transform: rotate(-90deg); }
+  .mobile-dock .dock-random:hover .dice { transform: rotate(15deg); }
 }

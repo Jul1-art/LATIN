@@ -65,7 +65,12 @@ export function Header({ onRandomQuote, playing, onToggleMusic }: HeaderProps) {
       </div>
       <nav id="compact-navigation" className={'compact-nav' + (open ? ' is-open' : '')}
         aria-label="Navigation compacte" aria-hidden={!open} inert={!open}>
-        {links.map(([href, label], index) => <a key={href} href={href} onClick={() => setOpen(false)}>{label} <span>0{index + 1}</span></a>)}
+        {links.map(([href, label], index) => (
+          <a key={href} href={href} onClick={() => setOpen(false)}>
+            <span className="compact-nav-label">{label}</span>
+            <span className="compact-nav-number" aria-hidden="true">0{index + 1}</span>
+          </a>
+        ))}
       </nav>
     </header>
   );

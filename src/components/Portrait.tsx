@@ -31,6 +31,7 @@ export function Portrait({ playing, onToggle }: { playing: boolean; onToggle: ()
       const sx = shift(sun, 'x'), sy = shift(sun, 'y');
       const nx = shift(notes, 'x'), ny = shift(notes, 'y');
       function move(event: PointerEvent) {
+        if (hero.querySelector('.opening')) return;
         const x = event.clientX / innerWidth - .5;
         const y = event.clientY / innerHeight - .5;
         sx(x * 32); sy(y * 28); nx(-x * 44); ny(-y * 42);

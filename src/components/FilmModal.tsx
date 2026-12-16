@@ -230,6 +230,14 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
     showControlsTemporarily();
   }, [mode, showControlsTemporarily]);
 
+  // Open the list at the current scene, without moving it while the viewer browses.
+  useEffect(() => {
+    if (settingsOpen && settingsTab === 'chapters') {
+      containerRef.current?.querySelector('.latin-film-chapter[aria-current="true"]')
+        ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [settingsOpen, settingsTab]);
+
   const currentChapter = FILM_CHAPTERS.find(
     (c) => currentTime >= c.start && currentTime < c.end
   );

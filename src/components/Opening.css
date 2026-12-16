@@ -1,0 +1,98 @@
+/* The type is set in cap-height units. The coin takes the place of the O. */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  user-select: none;
+  color: var(--paper);
+  background: var(--red) var(--texture);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.opening.is-revealing { pointer-events: none; }
+.home-masthead:has(.opening:not(.is-revealing)) .portrait { visibility: hidden; }
+.home-masthead:has(.is-revealing) .portrait { z-index: 31; pointer-events: none; }
+.home-masthead:has(.opening) .portrait-disc { visibility: hidden; }
+.roma {
+  position: relative;
+  display: grid;
+  grid-template-columns: .52em .84em .66em .52em;
+  align-items: center;
+  justify-items: center;
+  font: min(34vw, 63svh)/1 var(--serif);
+  isolation: isolate;
+}
+.roma-letter {
+  display: grid;
+  align-items: center;
+  height: .8em;
+  clip-path: inset(-.015em -.09em);
+}
+.roma-letter span { display: block; line-height: .8; }
+.denarius {
+  width: .858em;
+  aspect-ratio: 1;
+  position: relative;
+  z-index: 1;
+  perspective: 3em;
+  pointer-events: none;
+  will-change: transform;
+}
+.denarius canvas, .denarius-flat, .denarius-flat i { position: absolute; inset: 0; width: 100%; height: 100%; }
+.coin-glint { position: absolute; width: 23%; left: 67%; top: 4%; opacity: 0; color: white; }
+.denarius-flat { transform-style: preserve-3d; }
+.denarius-flat i {
+  backface-visibility: hidden;
+  background: url('/assets/denarius-flat.webp') 0 0 / 200% 100% no-repeat;
+}
+.denarius-flat i + i { transform: rotateY(180deg); background-position: 100% 0; }
+.opening-track {
+  position: absolute;
+  z-index: -1;
+  overflow: visible;
+  width: 100%;
+  rotate: -12deg;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-dasharray: 1;
+  opacity: .66;
+}
+.opening-orbit { transform-origin: center; }
+.opening-gleam { position: absolute; width: .097em; fill: currentColor; }
+.gleam-0 { top: -7%; left: 4%; width: .072em; }
+.gleam-1 { top: -18%; left: 7.5%; width: .034em; }
+.gleam-2 { bottom: -22%; right: 8%; }
+.gleam-3 { bottom: -27%; right: 13%; width: .046em; }
+.opening-note {
+  position: absolute;
+  right: 21%;
+  top: -32%;
+  width: max-content;
+  color: var(--ink);
+  font: .18em/.95 var(--hand);
+  letter-spacing: -.085em;
+  white-space: nowrap;
+  rotate: -11deg;
+}
+.opening-note svg { position: absolute; width: 112%; top: 96%; left: -5%; stroke: currentColor; stroke-width: 5px; stroke-linecap: round; stroke-dasharray: 1; }
+@media (max-aspect-ratio: 4/5) {
+  .roma {
+    font-size: min(62vw, 37svh);
+    grid-template-columns: .59em .76em;
+    grid-template-rows: .79em .88em;
+  }
+  .denarius { width: .813em; }
+  .roma-letter:nth-child(3), .roma-letter:nth-child(4) { font-size: 1.1em; }
+  .roma-letter:nth-child(3) { justify-self: start; }
+  .roma-letter:nth-child(4) { justify-self: end; margin-right: .035em; }
+  .roma-letter:first-child { translate: -.025em 0; }
+  .opening-track { width: 173%; rotate: -64deg; stroke-width: 2; }
+  .opening-note { top: -18%; right: 34%; font-size: .21em; }
+  .gleam-0 { width: .112em; top: -9%; }
+  .gleam-1 { top: -12.5%; left: 13%; width: .06em; }
+  .gleam-2 { bottom: -9%; right: 10%; width: .13em; }
+  .gleam-3 { bottom: -12%; right: 20%; width: .061em; }
+}

@@ -1,6 +1,8 @@
 # LATIN — le film
 
-Le site diffuse le film de **2 min 07 s** : treize citations, une séquence sur le latin au quotidien à 1 min 39 s, puis le plan final sur le globe. Le lecteur utilise les repères de `public/film/chapters.json`.
+**Le latin. Pour la vie.** dure 2 min 07 s. Le buste de la page d’accueil pose la question « Le latin, une langue morte ? ». Treize citations et quatre exemples du quotidien lui répondent. Le nouveau montage dispose de 21 chapitres, inscrits dans les deux MP4 et dans `public/film/chapters.json`. Le passage qui relie Juvénal et ASICS commence à 1 min 08 s.
+
+Le [dossier de réalisation](vie/README.md) décrit le découpage, les images, la composition originale et les commandes de rendu. Les recettes de montage ci-dessous documentent aussi les éditions précédentes.
 
 L’aperçu de **12 secondes** reste reproductible séparément. Chaque citation y est lue en latin puis en français sur une musique d’ambiance.
 
@@ -27,7 +29,7 @@ Ces règles s’appliquent aussi aux futurs changements d’images, de recadrage
 
 La lecture démarre après un clic sur le bouton du lecteur. Les commandes permettent de faire une pause, de se déplacer dans la vidéo, de régler ou de couper le son, de passer en plein écran et de fermer le lecteur.
 
-Les paramètres permettent de choisir une vitesse entre 0,75× et 1,5× et d’accéder directement aux trois citations.
+Les paramètres permettent de choisir une vitesse entre 0,75× et 1,5× et d’accéder directement aux 21 chapitres.
 
 ## Les treize sujets du montage de 105 secondes
 
@@ -65,7 +67,7 @@ Les pages NASA/JPL, SVS et Webb indiquées comme sources originales par Commons 
 
 La vidéo **Yepun to the Universe** accompagne « Ad astra per ardua. ». Ce véritable time-lapse panoramique de la Voie lactée a été filmé au VLT, à Paranal. Crédit intégral : **ESO/C. Malin (christophmalin.com)**. La [notice officielle](https://www.eso.org/public/videos/uhd-cm-vlt2014-3/) décrit les prises de vues réelles et propose le fichier H.264 natif **3840 × 2160 à 25 images/s**. L’empreinte SHA-256 publiée par ESO a été vérifiée après téléchargement. La [politique officielle ESO](https://www.eso.org/public/copyright/), inspectée, place ces vidéos sous **CC BY 4.0** et autorise leur adaptation avec attribution visible.
 
-Le montage de 105 secondes utilise l’extrait de **2 à 12,25 secondes**, avec un recadrage, une colorimétrie et les textes des citations. Ses exports à 60 images/s emploient une conversion de cadence. La version actuelle recadre les prises de vues pour chaque orientation et utilise la même durée et la même musique dans les deux formats.
+Le montage de 105 secondes utilise l’extrait de **2 à 12,25 secondes**, avec un recadrage, une colorimétrie et les textes des citations. Ses exports à 60 images/s emploient une conversion de cadence. Dans le nouveau montage, on voit le début du panoramique de Paranal, puis un rappel dans les lettres du mot « vivante ».
 
 Les vidéos **Robin Bird**, **Wheat Field** et **Waves** proviennent du dépôt miroir `tanersener/ffmpeg-video-slideshow-scripts`, fixé au commit `91d766eb231566215f66204a34bcc2b7221c2648`. Son README nomme ces trois vidéos et les déclare dans le domaine public, séparément de la licence du logiciel. Les pages primaires Pixabay n’ont pas été directement consultées ; les notices conservent cette distinction. Les vidéos **flower** et **stream-of-water** sont distribuées par MDN, au commit `13024db581b08fae11a0ca229497198b9b0534e7`, sous **CC0-1.0**.
 
@@ -77,7 +79,7 @@ Les vidéos générées, leurs scripts et leurs notices de provenance sont versi
 
 Le script `dynamic_score.py --quotes` synthétise la musique d’ambiance de la bande-annonce. Le script `build_trailer_voice.py` génère les voix françaises Henri et Denise avec Edge TTS. [Edge TTS sur GitHub](https://github.com/rany2/edge-tts)
 
-Les versions de 105 et 127 secondes utilisent **Adventure**, de Rafael Krux / CinematicWaves.com, collection FreePD Music, sous licence **CC0**. La provenance du morceau figure dans `music/provenance.json`.
+La musique du nouveau film est composée dans `vie/score.py`. Le casque de la page d’accueil et les deux anciens montages de 105 et 127 secondes utilisent **Adventure**, de Rafael Krux / CinematicWaves.com, collection FreePD Music, sous licence **CC0**. La provenance du morceau figure dans `music/provenance.json`.
 
 ## Reproduire l’aperçu de 12 secondes
 
@@ -93,7 +95,7 @@ python film/build_trailer.py film/render/quotes-trailer/final
 
 Les pistes de travail se trouvent dans `film/render/quotes-trailer/`. Les vidéos et les affiches de l’aperçu sont produites dans `film/render/quotes-trailer/final/`.
 
-## Reproduire les montages de 105 et 127 secondes
+## Reproduire les anciens montages de 105 et 127 secondes
 
 Pour la version de 127 secondes, produire les deux fichiers de 105 secondes avec la commande de remplacement du dé ci-dessous, puis ajouter la séquence du quotidien avant le plan final.
 
