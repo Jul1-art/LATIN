@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { FILM_CAPTIONS, FILM_CHAPTERS, FILM_DURATION } from '../data/quotes';
+import { filmBufferAhead, filmConnection, selectFilmSource, waitForFilmBuffer, type FilmSource } from '../lib/filmMedia';
 import {
   IconPlay,
   IconPause,
@@ -20,10 +21,10 @@ interface FilmModalProps {
   onOpenCredits: () => void;
 }
 
-export const FilmModal: React.FC<FilmModalProps> = ({ isOpen, ...props }) =>
-  isOpen ? <FilmPlayer {...props} /> : null;
+export const FilmModal: React.FC<FilmModalProps> = (props) => <FilmPlayer {...props} />;
 
-const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
+const FilmPlayer: React.FC<FilmModalProps> = ({
+  isOpen,
   onClose,
   onOpenCredits,
 }) => {
@@ -33,8 +34,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   const launchButtonRef = useRef<HTMLButtonElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
 
-  const [filmSource] = useState(() => import.meta.env.BASE_URL + 'assets/' +
-    (matchMedia('(orientation: portrait)').matches ? 'latin-intro-mobile.mp4' : 'latin-intro.mp4'));
+  const [filmSource, setFilmSource] = useState<FilmSource | null>(null);
   const [mode, setMode] = useState<'launch' | 'playing' | 'paused' | 'ended'>('launch');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(FILM_DURATION);
@@ -47,15 +47,65 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [captionsVisible, setCaptionsVisible] = useState(false);
   const [playbackError, setPlaybackError] = useState('');
+  const [buffering, setBuffering] = useState(false);
+  const [bufferedUntil, setBufferedUntil] = useState(0);
+  const [preparationProgress, setPreparationProgress] = useState(0);
+  const pendingPlayRef = useRef<AbortController | null>(null);
   const hideTimerRef = useRef<number | null>(null);
 
+  const prepareFilm = useCallback(() => {
+    const source = selectFilmSource();
+    setFilmSource(previous => previous?.src === source.src ? previous : source);
+  }, []);
+
+  // Warm only the chosen video's metadata when someone approaches a film button.
+  // The same media element retains that work and its playback buffer on reopening.
   useEffect(() => {
+    if (isOpen) { prepareFilm(); return; }
+    const connection = filmConnection();
+    if (connection?.saveData || connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g') return;
+    const intent = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('[data-film-trigger]')) prepareFilm();
+    };
+    document.addEventListener('pointerover', intent);
+    document.addEventListener('focusin', intent);
+    document.addEventListener('pointerdown', intent);
+    return () => {
+      document.removeEventListener('pointerover', intent);
+      document.removeEventListener('focusin', intent);
+      document.removeEventListener('pointerdown', intent);
+    };
+  }, [isOpen, prepareFilm]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const container = containerRef.current;
+    if (!isOpen) {
+      setMode('launch');
+      setBuffering(false);
+      return;
+    }
     document.body.classList.add('film-open');
+    setSettingsOpen(false);
+    setControlsVisible(true);
     launchButtonRef.current?.focus({ preventScroll: true });
-    if (captionsRef.current) captionsRef.current.track.mode = 'disabled';
     return () => {
       document.body.classList.remove('film-open');
+      pendingPlayRef.current?.abort();
+      video?.pause();
+      if (video) video.preload = 'metadata';
+      if (document.fullscreenElement === container) document.exitFullscreen().catch(() => {});
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => {
+      pendingPlayRef.current?.abort();
+      video?.pause();
+      video?.removeAttribute('src');
+      video?.load();
     };
   }, []);
 
@@ -74,32 +124,61 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
     }
   }, [mode, settingsOpen]);
 
-  const handlePlay = useCallback(async (startTime?: number) => {
+  const handlePlay = useCallback(async (startTime?: number, direct = false) => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !isOpen || !filmSource) return;
+    pendingPlayRef.current?.abort();
+    const request = new AbortController();
+    pendingPlayRef.current = request;
+    let timeout: number | undefined;
     setPlaybackError('');
+    setBuffering(true);
+    setPreparationProgress(0);
+    video.preload = 'auto';
     if (video.error) video.load();
     if (startTime !== undefined || video.ended) video.currentTime = startTime ?? 0;
     try {
+      if (!direct) await waitForFilmBuffer(video, filmSource.bufferSeconds, request.signal);
+      if (request.signal.aborted) return;
+      timeout = window.setTimeout(() => {
+        if (pendingPlayRef.current !== request) return;
+        request.abort();
+        video.pause();
+        setBuffering(false);
+        setMode('launch');
+        setPlaybackError('Le chargement est long. Vérifie la connexion et relance le film.');
+      }, 12000);
       await video.play();
+      if (request.signal.aborted && pendingPlayRef.current === request) video.pause();
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (request.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return;
+      setBuffering(false);
       setMode('launch');
-      setPlaybackError('La lecture a échoué. Réessaie de lancer le film.');
+      setPlaybackError(error instanceof DOMException && error.name === 'NotAllowedError'
+        ? 'Le film est prêt. Appuie sur lecture pour démarrer.'
+        : 'La lecture a échoué. Réessaie de lancer le film.');
+    } finally {
+      clearTimeout(timeout);
+      if (pendingPlayRef.current === request) pendingPlayRef.current = null;
     }
-  }, []);
+  }, [isOpen, filmSource]);
 
   // The user already requested playback from the home page. Keep a second
   // launch action available if the browser requires another interaction.
-  useEffect(() => { void handlePlay(); }, [handlePlay]);
+  useEffect(() => {
+    if (isOpen && filmSource) void handlePlay(0);
+    return () => pendingPlayRef.current?.abort();
+  }, [isOpen, filmSource, handlePlay]);
 
   const handlePause = useCallback(() => {
+    pendingPlayRef.current?.abort();
+    setBuffering(false);
     if (videoRef.current) videoRef.current.pause();
   }, []);
 
   const handleTogglePlay = useCallback(() => {
     if (mode === 'playing') handlePause();
-    else handlePlay();
+    else void handlePlay(undefined, true);
   }, [mode, handlePause, handlePlay]);
 
   const handleToggleSound = useCallback(() => {
@@ -126,11 +205,17 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
 
   const handleSeek = useCallback((newTime: number) => {
     const clamped = Math.max(0, Math.min(duration, newTime));
+    const video = videoRef.current;
+    const playing = video && !video.paused;
+    pendingPlayRef.current?.abort();
+    pendingPlayRef.current = null;
     setCurrentTime(clamped);
-    if (videoRef.current) videoRef.current.currentTime = clamped;
+    if (video) video.currentTime = clamped;
+    if (playing) void handlePlay(undefined, true);
+    else setBuffering(false);
     if (mode === 'ended') setMode('paused');
     showControlsTemporarily();
-  }, [duration, mode, showControlsTemporarily]);
+  }, [duration, mode, showControlsTemporarily, handlePlay]);
 
   const handleSpeedChange = (rate: number) => {
     setPlaybackRate(rate);
@@ -149,7 +234,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   const handleChapterClick = (startTime: number) => {
     setSettingsOpen(false);
     settingsButtonRef.current?.focus();
-    void handlePlay(startTime);
+    void handlePlay(startTime, true);
   };
 
   const handleToggleFullscreen = useCallback(async () => {
@@ -174,6 +259,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   }, []);
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       showControlsTemporarily();
       if (e.key === 'Escape') {
@@ -214,6 +300,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    isOpen,
     currentTime,
     mode,
     settingsOpen,
@@ -226,9 +313,9 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   ]);
 
   useEffect(() => {
-    if (mode !== 'playing') return;
+    if (!isOpen || mode !== 'playing') return;
     showControlsTemporarily();
-  }, [mode, showControlsTemporarily]);
+  }, [isOpen, mode, showControlsTemporarily]);
 
   // Open the list at the current scene, without moving it while the viewer browses.
   useEffect(() => {
@@ -245,6 +332,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
   return (
     <div
       ref={containerRef}
+      hidden={!isOpen}
       className={`latin-film ${mode === 'launch' ? 'is-launch' : ''} ${
         mode === 'ended' ? 'has-ended' : ''
       } ${!controlsVisible && mode === 'playing' ? 'is-controls-hidden' : ''}`}
@@ -257,7 +345,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
         const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href], button, input'))
-          .filter((control) => control.getClientRects().length > 0);
+          .filter((control) => !control.matches(':disabled') && control.getClientRects().length > 0);
         const edge = event.shiftKey ? controls.at(0) : controls.at(-1);
         if (document.activeElement !== edge) return;
         event.preventDefault();
@@ -272,30 +360,49 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
       <video
         ref={videoRef}
         className="latin-film-video"
-        src={filmSource}
+        src={filmSource?.src}
+        poster={filmSource?.poster}
         playsInline
-        preload="metadata"
+        preload={isOpen ? 'auto' : filmSource ? 'metadata' : 'none'}
         muted={isMuted}
         onError={event => {
-          if (event.currentTarget.error) {
+          if (isOpen && event.currentTarget.error) {
+            pendingPlayRef.current?.abort();
+            setBuffering(false);
             setMode('launch');
             setPlaybackError('Le film est indisponible. Vérifiez la connexion et relancez la lecture.');
           }
         }}
         onLoadedMetadata={() => {
-          if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
-            setDuration(videoRef.current.duration);
+          const video = videoRef.current;
+          if (video && Number.isFinite(video.duration)) {
+            setDuration(video.duration);
+            video.playbackRate = playbackRate;
+            video.volume = volume / 100;
           }
         }}
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-        onPlay={() => {
+        onProgress={event => {
+          if (!isOpen || !filmSource) return;
+          const video = event.currentTarget;
+          const ahead = filmBufferAhead(video);
+          setBufferedUntil(video.currentTime + ahead);
+          setPreparationProgress(Math.min(1, ahead / filmSource.bufferSeconds));
+        }}
+        onTimeUpdate={(event) => { if (isOpen) setCurrentTime(event.currentTarget.currentTime); }}
+        onWaiting={event => { if (isOpen && !event.currentTarget.paused) setBuffering(true); }}
+        onStalled={event => {
+          if (isOpen && !event.currentTarget.paused && event.currentTarget.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) setBuffering(true);
+        }}
+        onPlaying={() => {
+          if (!isOpen) return;
           if (mode === 'launch' && document.activeElement === launchButtonRef.current) {
             containerRef.current?.focus({ preventScroll: true });
           }
+          setBuffering(false);
           setMode('playing');
         }}
         onPause={(event) => {
-          if (!event.currentTarget.ended) setMode((previous) => previous === 'playing' ? 'paused' : previous);
+          if (isOpen && !event.currentTarget.ended) setMode((previous) => previous === 'playing' ? 'paused' : previous);
         }}
         onEnded={(event) => {
           setMode('ended');
@@ -311,6 +418,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
         />}
       </video>
 
+      {isOpen && <>
       <div className="latin-film-shade" aria-hidden="true" />
 
       {/* Top Bar with Close Button */}
@@ -335,15 +443,25 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
           <div className="latin-film-launch-inner">
             <h2>Le latin.<br /><em>Pour la vie.</em></h2>
             <div className="latin-film-launch-actions">
-              <button type="button" className="latin-film-launch-play" ref={launchButtonRef} onClick={() => void handlePlay()}>
-                <IconPlay /> Lancer le film
+              <button type="button" className="latin-film-launch-play" ref={launchButtonRef} disabled={buffering} onClick={() => void handlePlay(undefined, true)}>
+                {buffering ? <span className="latin-film-spinner" aria-hidden="true" /> : <IconPlay />}
+                {buffering ? 'Préparation du film…' : 'Lancer le film'}
               </button>
               <span className="latin-film-launch-duration" aria-label={`Durée ${formatTime(duration)}`}>{formatTime(duration)}</span>
             </div>
+            {buffering && <div className="latin-film-preparation" role="status">
+              <span>Le film démarre dans un instant.</span>
+              <span className="latin-film-preparation-track" aria-hidden="true"><i style={{ transform: `scaleX(${preparationProgress})` }} /></span>
+            </div>}
             {playbackError && <p className="latin-film-launch-error" role="alert">{playbackError}</p>}
           </div>
         </div>
       )}
+
+      {buffering && mode !== 'launch' && <div className="latin-film-status" role="status">
+        <span className="latin-film-spinner" aria-hidden="true" />
+        Mise en mémoire…
+      </div>}
 
       {mode === 'ended' && (
         <div className="latin-film-card">
@@ -351,7 +469,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
             <button
               type="button"
               className="latin-film-primary"
-              onClick={() => void handlePlay(0)}
+              onClick={() => void handlePlay(0, true)}
             >
               <IconPlay />
               <span className="latin-film-primary-label">Revoir le film</span>
@@ -378,6 +496,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
           aria-label="Progression du film"
           style={{
             ['--range-progress' as string]: `${(currentTime / duration) * 100}%`,
+            ['--range-buffered' as string]: `${(bufferedUntil / duration) * 100}%`,
           }}
         />
 
@@ -550,6 +669,7 @@ const FilmPlayer: React.FC<Omit<FilmModalProps, 'isOpen'>> = ({
           </div>
         )}
       </div>
+      </>}
     </div>
   );
 };

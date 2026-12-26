@@ -38,7 +38,7 @@ export function Footer({ onOpenFilm, onOpenCredits }: FooterProps) {
         <div className="wrap">
           <div className="film-heading">
             <h2 id="cinema-title">Le latin,<br /><em>à l’écran.</em></h2>
-            <button className="btn" onClick={onOpenFilm}><IconPlay /> Voir le film <span>{duration}</span></button>
+            <button className="btn" data-film-trigger onClick={onOpenFilm}><IconPlay /> Voir le film <span>{duration}</span></button>
           </div>
           <div className="planet" aria-hidden="true">
             <img className="globe" src={import.meta.env.BASE_URL + 'assets/earth.webp'} width="998" height="998" alt="" loading="lazy" />

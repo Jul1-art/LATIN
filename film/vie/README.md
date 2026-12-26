@@ -34,3 +34,23 @@ Copy-Item -Path film/render/vie/chapters.json -Destination public/film/
 python film/vie/verify.py --published
 npm.cmd run build
 ```
+
+## Préparer les versions de lecture
+
+Après avoir publié de nouveaux masters, créer les versions HD et légères avec FFmpeg et ffprobe disponibles sur le PATH. Le script conserve les deux masters 4K et produit les quatre MP4 dans `public/assets/`.
+
+```powershell
+python film/vie/encode_web.py
+python film/vie/encode_web.py --verify-only
+```
+
+Les versions `latin-intro-web.mp4` et `latin-intro-mobile-web.mp4` utilisent une image de 1920 × 1080 ou 1080 × 1920. Les versions `latin-intro-lite.mp4` et `latin-intro-mobile-lite.mp4` utilisent une image de 1280 × 720 ou 720 × 1280. Les quatre versions partagent la même piste AAC stéréo à 128 kbit/s et gardent la durée de 127 secondes.
+
+L’encodage H.264 à 30 images par seconde utilise un débit vidéo maximal cible de 3 Mbit/s en HD et 1,4 Mbit/s pour les versions légères. L’index MP4 précède les images, et les images clés sont espacées d’au plus deux secondes avec une image clé au début de chaque chapitre. Le script vérifie les métadonnées, les chapitres et le décodage complet avant de publier les fichiers. Le rapport de contrôle est enregistré dans `film/render/vie/web/verified.json`.
+
+Pour le montage actuel, les fichiers de lecture ont les tailles suivantes, contre environ 95 Mo par master.
+
+| Orientation | HD | Légère |
+| --- | --- | --- |
+| Paysage | 41,26 Mo | 18,53 Mo |
+| Portrait | 40,72 Mo | 17,97 Mo |

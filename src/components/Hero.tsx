@@ -24,7 +24,7 @@ export function Hero({ onOpenFilm, playing, onToggleMusic }: HeroProps) {
         <p className="hero-description">De la Rome antique à nos conversations, treize citations pour redécouvrir une langue bien vivante.</p>
         <div className="hero-actions">
           <a className="btn btn-ink explore" href="#citations">Explorer les citations <IconArrow /></a>
-          <button type="button" className="film-link" onClick={onOpenFilm}>
+          <button type="button" className="film-link" data-film-trigger onClick={onOpenFilm}>
             <span className="play-icon"><IconPlay /></span>
             Voir le film <span className="duration">{duration}</span>
           </button>

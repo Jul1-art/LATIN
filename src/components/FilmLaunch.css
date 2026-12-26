@@ -92,6 +92,11 @@
   font-size: .875rem;
 }
 
+.latin-film .latin-film-launch-play:disabled { opacity: 1; }
+.latin-film-preparation { display: grid; gap: 10px; width: min(260px, 100%); margin-top: 18px; color: #f3eee5; font-size: .8125rem; }
+.latin-film-preparation-track { height: 2px; overflow: hidden; background: #f8f6ef38; }
+.latin-film-preparation-track i { display: block; height: 100%; background: #ff785f; transform-origin: left; transition: transform .2s ease; }
+
 .latin-film.is-launch .latin-film-close {
   background: #121414b8;
   opacity: 1;
