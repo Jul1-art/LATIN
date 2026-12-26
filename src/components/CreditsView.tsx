@@ -76,6 +76,7 @@ export const CreditsView: React.FC<CreditsViewProps> = ({ onClose }) => {
           <div className="credits-article-content">
             <h2>Musique</h2>
             <p className="credits-article-description"><em>Pour la vie</em> · Composition et création sonore originales du film. Les instruments proviennent de <a href="https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e">VS Chamber Orchestra, Community Edition</a>, enregistrée par Sam Gossner et Simon Dalzell · <a href="https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE">CC0</a>.</p>
+            <p className="credits-article-description"><a href={import.meta.env.BASE_URL + 'assets/astra/sidera.mp3'}><em>Sidera</em></a> · Thème original d’<em>Ad Astra</em>. Le piano à queue Kawai provient de la <a href="https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409">Versilian Community Sample Library</a> et les cordes de <a href="https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e">VS Chamber Orchestra, Community Edition</a>. La composition et les prises instrumentales sont sous <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr">CC0 1.0</a>.</p>
             <p className="credits-article-description">La musique du casque sur la page d’accueil est <em>Adventure</em> de Rafael Krux / CinematicWaves.com · CC0.</p>
           </div>
         </article>

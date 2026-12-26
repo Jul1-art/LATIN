@@ -12,8 +12,10 @@ import { CreditsView } from './components/CreditsView';
 import { QUOTES } from './data/quotes';
 import { IconArrow, IconDice } from './components/Icons';
 import { useSectionScroll } from './hooks/useSectionScroll';
+import { GameSection, LatinGame } from './components/LatinGame';
+import { readProfile, type Run } from './lib/astra/profile';
 
-type Dialog = number | 'film' | 'credits' | null;
+type Dialog = number | 'film' | 'credits' | 'game' | null;
 
 function Dock({ onRandomQuote }: { onRandomQuote: () => void }) {
   const [show, setShow] = useState(false);
@@ -35,6 +37,8 @@ function Dock({ onRandomQuote }: { onRandomQuote: () => void }) {
 export default function App() {
   useSectionScroll();
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [profile, setProfile] = useState(readProfile);
+  const [flight, setFlight] = useState<Run | null>(null);
   const [playing, setPlaying] = useState(false);
   const [audioMessage, setAudioMessage] = useState('');
   const music = useRef<HTMLAudioElement>(null);
@@ -51,7 +55,7 @@ export default function App() {
   function open(next: Dialog) {
     if (dialog === null && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
     if (typeof next === 'number') lastQuote.current = next;
-    if (next === 'film') music.current?.pause();
+    if (next === 'film' || next === 'game') music.current?.pause();
     setDialog(next);
   }
 
@@ -94,6 +98,7 @@ export default function App() {
           <Featured onOpenQuote={open} />
           <Collection onOpenQuote={open} />
           <Everyday onOpenQuote={open} />
+          <GameSection profile={profile} onProfile={setProfile} onPlay={run => { setFlight(run); open('game'); }} />
         </main>
         <Footer onOpenFilm={() => open('film')} onOpenCredits={() => open('credits')} />
         <Dock onRandomQuote={randomQuote} />
@@ -102,6 +107,7 @@ export default function App() {
         onClose={() => setDialog(null)} onSelectQuote={open} />
       <FilmModal isOpen={dialog === 'film'} onClose={() => setDialog(null)} onOpenCredits={() => open('credits')} />
       {dialog === 'credits' && <CreditsView onClose={() => setDialog(null)} />}
+      {dialog === 'game' && flight && <LatinGame initialRun={flight} profile={profile} onProfile={setProfile} onClose={() => setDialog(null)} />}
     </>
   );
 }

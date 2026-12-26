@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconClose, IconDice, Wordmark } from './Icons';
+import { IconDice, Wordmark } from './Icons';
 
 interface HeaderProps {
   onRandomQuote: () => void;
@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 const links = [
-  ['#accueil', 'Accueil'], ['#citations', 'Citations'], ['#au-quotidien', 'Au quotidien'], ['#film', 'Le film']
+  ['#accueil', 'Accueil'], ['#citations', 'Citations'], ['#au-quotidien', 'Au quotidien'], ['#jeu', 'Le jeu'], ['#film', 'Le film']
 ];
 
 export function Header({ onRandomQuote, playing, onToggleMusic }: HeaderProps) {
@@ -60,7 +60,10 @@ export function Header({ onRandomQuote, playing, onToggleMusic }: HeaderProps) {
         </button>
         <button ref={menuButton} type="button" className="menu-toggle" aria-expanded={open}
           aria-controls="compact-navigation" aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'} onClick={() => setOpen(!open)}>
-          {open ? <IconClose /> : <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>}
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path className="menu-line menu-line-top" d="M2 8h20" />
+            <path className="menu-line menu-line-bottom" d="M2 16h20" />
+          </svg>
         </button>
       </div>
       <nav id="compact-navigation" className={'compact-nav' + (open ? ' is-open' : '')}
